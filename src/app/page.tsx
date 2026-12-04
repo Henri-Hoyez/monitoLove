@@ -1,6 +1,6 @@
 import { Suspense } from "react";
+import Image from "next/image";
 import { ActivitiesPanel } from "@/components/activities-panel";
-import { BrandMark } from "@/components/brand-mark";
 import { AppShell } from "@/components/app-shell";
 import { CheckinPanel } from "@/components/checkin-panel";
 import { CheckinRhythm } from "@/components/checkin-rhythm";
@@ -93,9 +93,16 @@ async function HomePanel() {
 
   return (
     <div className="flex flex-col gap-8">
-      <header className="space-y-5">
-        <BrandMark />
-        <h1 className="text-3xl font-semibold tracking-tight">
+      <header className="flex items-center gap-3">
+        <Image
+          src="/icons/icon-192x192.png"
+          alt=""
+          width={40}
+          height={40}
+          className="size-10 shrink-0 rounded-[22%]"
+          priority
+        />
+        <h1 className="min-w-0 text-[1.65rem] leading-tight font-semibold tracking-tight">
           {capitalizeFirst(formatLongDate(user.timezone))}
         </h1>
       </header>

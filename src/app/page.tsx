@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Image from "next/image";
+import { X } from "lucide-react";
 import { ActivitiesPanel } from "@/components/activities-panel";
 import { AppShell } from "@/components/app-shell";
 import { CheckinPanel } from "@/components/checkin-panel";
@@ -193,8 +194,8 @@ async function HomePanel() {
                   </div>
                   <form action={removeEvent}>
                     <input type="hidden" name="id" value={event.id} />
-                    <Button type="submit" variant="ghost" size="sm">
-                      Retirer
+                    <Button type="submit" variant="ghost" size="touch" className="w-12 shrink-0 px-0" aria-label="Retirer">
+                      <X className="size-5" />
                     </Button>
                   </form>
                 </div>

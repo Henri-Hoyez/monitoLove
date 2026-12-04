@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -128,8 +129,8 @@ function ActivityRow({ activity }: { activity: TodayActivity }) {
         </label>
         <form action={removeActivity} className="shrink-0">
           <input type="hidden" name="id" value={activity.id} />
-          <Button type="submit" variant="ghost" size="sm">
-            Retirer
+          <Button type="submit" variant="ghost" size="touch" className="w-12 px-0" aria-label="Retirer">
+            <X className="size-5" />
           </Button>
         </form>
       </div>

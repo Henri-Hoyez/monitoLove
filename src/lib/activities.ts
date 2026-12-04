@@ -5,6 +5,7 @@ import {
   type TodayActivity,
 } from "@/lib/activity-types";
 import { getPrisma } from "@/lib/prisma";
+import { addedMinutes } from "@/lib/shortcut-minutes";
 
 const NAME_LIMIT = 60;
 
@@ -113,7 +114,7 @@ export async function writeActivityMinutes(
   activityId: string,
   date: string,
   minutes: number | null,
-) {
+): Promise<{ ok: true } | { error: string }> {
   const prisma = getPrisma();
   const activity = await prisma.activity.findFirst({
     where: { id: activityId, userId },
@@ -130,6 +131,39 @@ export async function writeActivityMinutes(
   }
   await syncPresetColumn(userId, date, activity.nameKey, minutes);
   return { ok: true as const };
+}
+
+export async function addNamedActivityMinutes(
+  userId: string,
+  rawName: string,
+  extra: number,
+  date: string,
+): Promise<{ ok: true; name: string; total: number; applied: number } | { error: string }> {
+  const cleaned = cleanActivityName(rawName);
+  if ("error" in cleaned) return { error: cleaned.error };
+  const check = addedMinutes(0, extra);
+  if ("error" in check) return { error: check.error };
+  const activity = await ensureActivity(
+    userId,
+    cleaned.name,
+    cleaned.nameKey,
+    "REGULATION",
+    false,
+  );
+  const existing = await getPrisma().activityEntry.findUnique({
+    where: { activityId_date: { activityId: activity.id, date } },
+    select: { minutes: true },
+  });
+  const next = addedMinutes(existing?.minutes ?? null, extra);
+  if ("error" in next) return { error: next.error };
+  const written = await writeActivityMinutes(userId, activity.id, date, next.minutes);
+  if ("error" in written) return { error: written.error };
+  return {
+    ok: true,
+    name: activity.name,
+    total: next.minutes,
+    applied: next.applied,
+  };
 }
 
 export async function forgetActivity(userId: string, activityId: string) {

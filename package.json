@@ -7,7 +7,7 @@
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --import tsx --test src/lib/rules-engine.test.ts src/lib/rule-form.test.ts src/lib/planner.test.ts src/lib/ics.test.ts src/lib/secret.test.ts src/lib/calendar-config.test.ts src/lib/daily.test.ts src/lib/checkin.test.ts src/lib/landmarks.test.ts src/lib/notification-access.test.ts src/lib/checkin-rhythm.test.ts",
+    "test": "node --import tsx --test src/lib/rules-engine.test.ts src/lib/rule-form.test.ts src/lib/planner.test.ts src/lib/ics.test.ts src/lib/secret.test.ts src/lib/calendar-config.test.ts src/lib/daily.test.ts src/lib/checkin.test.ts src/lib/landmarks.test.ts src/lib/notification-access.test.ts src/lib/checkin-rhythm.test.ts src/lib/shortcut-minutes.test.ts",
     "scheduler": "node scripts/scheduler.mjs",
     "icons": "node scripts/render-icons.mjs",
     "db:migrate": "prisma migrate dev",

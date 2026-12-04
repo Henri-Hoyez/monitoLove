@@ -12,6 +12,7 @@ function isPublic(pathname: string): boolean {
   if (pathname === "/favicon.ico") return true;
   if (pathname === "/monitolove.mobileconfig") return true;
   if (pathname.startsWith("/icons/")) return true;
+  if (pathname.startsWith("/raccourci/")) return true;
   return false;
 }
 

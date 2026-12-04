@@ -16,6 +16,9 @@ model UserConfig {
   passwordHash               String
   timezone                   String   @default("Europe/Paris")
   apiKeyHash                 String?
+  /// Clé des raccourcis d'écran de verrouillage. Le hash sert à la reconnaître.
+  shortcutKeyHash            String?  @unique
+  shortcutKeyEncrypted       String?
   /// Serveur CalDAV. Pour iCloud : https://caldav.icloud.com
   caldavUrl                  String?
   caldavUsername             String?

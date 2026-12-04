@@ -6,11 +6,13 @@ import { AppShell } from "@/components/app-shell";
 import { CalendarSettings } from "@/components/calendar-settings";
 import { CheckinSettings } from "@/components/checkin-settings";
 import { NotificationSettings } from "@/components/notification-settings";
+import { ShortcutSettings } from "@/components/shortcut-settings";
 import { TimezoneForm } from "@/components/timezone-form";
 import { Button } from "@/components/ui/button";
 import { logout } from "@/lib/auth-actions";
 import { getCurrentUser } from "@/lib/auth";
 import { listCheckinSettings } from "@/lib/checkin-data";
+import { readShortcutKey } from "@/lib/shortcut-auth";
 import { getPrisma } from "@/lib/prisma";
 import { pushConfigured } from "@/lib/push";
 
@@ -90,6 +92,23 @@ async function SettingsPanel() {
           workEnd={row?.workWindowEnd ?? "18:00"}
           socialStart={row?.socialWindowStart ?? "18:30"}
           socialEnd={row?.socialWindowEnd ?? "00:00"}
+        />
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+          Écran de verrouillage
+        </h2>
+        <ShortcutSettings
+          origin={origin}
+          initialKey={await readShortcutKey(user.id)}
+          activities={(
+            await getPrisma().activity.findMany({
+              where: { userId: user.id },
+              select: { name: true },
+              orderBy: { name: "asc" },
+            })
+          ).map((activity) => activity.name)}
         />
       </section>
 

@@ -1,0 +1,198 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import type { TimestampedEventType } from "@/generated/prisma/client";
+import type { ActionState } from "@/lib/action-state";
+import { generateApiKey, hashApiKey } from "@/lib/api-key";
+import { getCurrentUser } from "@/lib/auth";
+import { civilDate, isTimeZone, zonedLocalToDate } from "@/lib/civil-time";
+import {
+  forgetActivity,
+  rememberActivity,
+  setActivityCategory,
+  writeActivityMinutes,
+} from "@/lib/activities";
+import { recordDailyPatch, recordEvent, removeOwnedEvent } from "@/lib/journal";
+import { getPrisma } from "@/lib/prisma";
+
+const EVENT_TYPES = [
+  "SUICIDAL_IDEATION",
+  "IMPORTANT_MOMENT",
+  "SPORT",
+  "SOCIAL",
+  "OTHER",
+] as const;
+
+function refreshJournal() {
+  revalidatePath("/");
+  revalidatePath("/historique");
+}
+
+export async function saveEvent(
+  type: string,
+  _state: ActionState | null,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!EVENT_TYPES.includes(type as (typeof EVENT_TYPES)[number])) {
+    return { error: "Type d'événement inconnu." };
+  }
+  const user = await getCurrentUser();
+  let occurredAt: Date;
+  try {
+    occurredAt = zonedLocalToDate(String(formData.get("occurredAt") ?? ""), user.timezone);
+  } catch {
+    return { error: "L'heure est illisible." };
+  }
+  const contextRaw = String(formData.get("context") ?? "");
+  if (contextRaw.length > 2000) return { error: "Le contexte est trop long." };
+  await recordEvent({
+    userId: user.id,
+    type: type as TimestampedEventType,
+    occurredAt,
+    context: contextRaw.trim() || null,
+    intensity: null,
+  });
+  refreshJournal();
+  return { ok: true };
+}
+
+export async function removeEvent(formData: FormData): Promise<void> {
+  const user = await getCurrentUser();
+  const id = String(formData.get("id") ?? "");
+  if (id) await removeOwnedEvent(user.id, id);
+  refreshJournal();
+}
+
+const SCORE_FIELDS = ["energyLevel", "mentalState", "physicalState", "sleepQuality"] as const;
+
+export async function saveScore(field: string, value: number): Promise<ActionState> {
+  if (!SCORE_FIELDS.includes(field as (typeof SCORE_FIELDS)[number])) {
+    return { error: "Cette note n'est pas reconnue." };
+  }
+  if (!Number.isInteger(value) || value < 1 || value > 10) {
+    return { error: "Chaque valeur va de 1 à 10." };
+  }
+  const user = await getCurrentUser();
+  await recordDailyPatch(user.id, civilDate(user.timezone), {
+    [field]: value,
+  });
+  refreshJournal();
+  return { ok: true };
+}
+
+function readMinutes(raw: string): { minutes: number | null } | { error: string } {
+  const trimmed = raw.trim();
+  if (!trimmed) return { minutes: null };
+  if (!/^\d+$/.test(trimmed)) return { error: "Les minutes vont de 0 à 1440." };
+  const minutes = Number(trimmed);
+  if (minutes > 1440) return { error: "Les minutes vont de 0 à 1440." };
+  return { minutes };
+}
+
+export async function addActivity(
+  _state: ActionState | null,
+  formData: FormData,
+): Promise<ActionState> {
+  const minutes = readMinutes(String(formData.get("minutes") ?? ""));
+  if ("error" in minutes) return { error: minutes.error };
+  const user = await getCurrentUser();
+  const result = await rememberActivity(
+    user.id,
+    String(formData.get("name") ?? ""),
+    String(formData.get("category") ?? ""),
+  );
+  if ("error" in result) return { error: result.error };
+  if (minutes.minutes != null) {
+    const written = await writeActivityMinutes(
+      user.id,
+      result.id,
+      civilDate(user.timezone),
+      minutes.minutes,
+    );
+    if ("error" in written) return { error: written.error };
+  }
+  refreshJournal();
+  return { ok: true };
+}
+
+export async function saveActivityCategory(
+  activityId: string,
+  category: string,
+): Promise<ActionState> {
+  const user = await getCurrentUser();
+  const result = await setActivityCategory(user.id, activityId, category);
+  if ("error" in result) return { error: result.error };
+  refreshJournal();
+  return { ok: true };
+}
+
+export async function saveActivityMinutes(activityId: string, raw: string): Promise<ActionState> {
+  const parsed = readMinutes(raw);
+  if ("error" in parsed) return { error: parsed.error };
+  const minutes = parsed.minutes;
+  const user = await getCurrentUser();
+  const result = await writeActivityMinutes(
+    user.id,
+    activityId,
+    civilDate(user.timezone),
+    minutes,
+  );
+  if ("error" in result) return { error: result.error };
+  refreshJournal();
+  return { ok: true };
+}
+
+export async function removeActivity(formData: FormData): Promise<void> {
+  const user = await getCurrentUser();
+  const id = String(formData.get("id") ?? "");
+  if (id) await forgetActivity(user.id, id);
+  refreshJournal();
+}
+
+export async function ignoreProposal(
+  _state: ActionState | null,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await getCurrentUser();
+  const id = String(formData.get("id") ?? "");
+  if (!id) return { error: "Cette proposition est introuvable." };
+  await getPrisma().scheduleProposal.updateMany({
+    where: { id, userId: user.id, status: "PENDING" },
+    data: { status: "REJECTED" },
+  });
+  revalidatePath("/");
+  return { ok: true };
+}
+
+export async function saveTimezone(
+  _state: ActionState | null,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await getCurrentUser();
+  const timezone = String(formData.get("timezone") ?? "").trim();
+  if (!isTimeZone(timezone)) return { error: "Ce fuseau n'est pas reconnu." };
+  await getPrisma().userConfig.update({
+    where: { id: user.id },
+    data: { timezone },
+  });
+  revalidatePath("/");
+  revalidatePath("/historique");
+  revalidatePath("/parametres");
+  return { ok: true };
+}
+
+export async function rotateApiKey(
+  _state: ActionState | null,
+  _formData: FormData,
+): Promise<ActionState> {
+  void _state;
+  void _formData;
+  const user = await getCurrentUser();
+  const key = generateApiKey();
+  await getPrisma().userConfig.update({
+    where: { id: user.id },
+    data: { apiKeyHash: hashApiKey(key) },
+  });
+  revalidatePath("/parametres");
+  return { ok: true, key };
+}

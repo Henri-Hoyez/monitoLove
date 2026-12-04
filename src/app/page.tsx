@@ -1,0 +1,208 @@
+import { Suspense } from "react";
+import { ActivitiesPanel } from "@/components/activities-panel";
+import { AppShell } from "@/components/app-shell";
+import { CheckinPanel } from "@/components/checkin-panel";
+import { EventDialog } from "@/components/event-dialog";
+import { Button } from "@/components/ui/button";
+import { listTodayActivities } from "@/lib/activities";
+import { listTodayCheckin } from "@/lib/checkin-data";
+import { getCurrentUser } from "@/lib/auth";
+import { addCivilDays, civilDate, formatCivilDate, formatClock, formatLongDate, zonedLocalToDate } from "@/lib/civil-time";
+import { ProposalSection } from "@/components/proposal-section";
+import { removeEvent } from "@/lib/journal-actions";
+import { calendarLink } from "@/lib/calendar-config";
+import { EVENT_LABELS } from "@/lib/journal";
+import { formatStoredLine, readStoredEvents } from "@/lib/planner";
+import { getPrisma } from "@/lib/prisma";
+
+export default function Home() {
+  return (
+    <AppShell>
+      <Suspense fallback={<p className="text-muted-foreground">Un instant…</p>}>
+        <HomePanel />
+      </Suspense>
+    </AppShell>
+  );
+}
+
+async function HomePanel() {
+  const user = await getCurrentUser();
+  const today = civilDate(user.timezone);
+  const dayStart = zonedLocalToDate(`${today}T00:00`, user.timezone);
+  const dayEnd = new Date(zonedLocalToDate(`${today}T23:59`, user.timezone).getTime() + 59_999);
+  const prisma = getPrisma();
+
+  const [log, events, proposal, activities, account, checkin] = await Promise.all([
+    prisma.dailyLog.findUnique({
+      where: { userId_date: { userId: user.id, date: today } },
+    }),
+    prisma.timestampedEvent.findMany({
+      where: { userId: user.id, occurredAt: { gte: dayStart, lte: dayEnd } },
+      orderBy: { occurredAt: "desc" },
+    }),
+    prisma.scheduleProposal.findFirst({
+      where: {
+        userId: user.id,
+        status: { in: ["PENDING", "APPROVED", "APPLIED"] },
+        targetDate: { gte: today },
+      },
+      orderBy: [{ targetDate: "asc" }, { createdAt: "desc" }],
+    }),
+    listTodayActivities(user.id, today),
+    prisma.userConfig.findUnique({
+      where: { id: user.id },
+      select: {
+        caldavUsername: true,
+        caldavAppPasswordEncrypted: true,
+        caldavCalendarUrl: true,
+      },
+    }),
+    listTodayCheckin(user.id, today),
+  ]);
+
+  const hasRhythm = Boolean(log?.wakeTime || log?.sleepTime || log?.notes);
+
+  const tomorrow = addCivilDays(today, 1);
+  const proposalTitle =
+    proposal?.targetDate === tomorrow
+      ? "Pour demain"
+      : proposal
+        ? `Pour le ${formatCivilDate(proposal.targetDate, user.timezone)}`
+        : "";
+  const storedEvents = proposal ? readStoredEvents(proposal.proposedEvents) : [];
+  const visibleProposal =
+    proposal && proposal.status !== "REJECTED"
+      ? {
+          id: proposal.id,
+          heading: proposalTitle,
+          summary: proposal.summaryMessage,
+          lines: storedEvents.map(formatStoredLine),
+          status: proposal.status,
+          hasEvents: storedEvents.length > 0,
+        }
+      : null;
+
+  return (
+    <div className="flex flex-col gap-8">
+      <header>
+        <p className="text-sm text-muted-foreground">MonitoLove</p>
+        <h1 className="text-3xl font-semibold tracking-tight">
+          {capitalizeFirst(formatLongDate(user.timezone))}
+        </h1>
+      </header>
+
+      <section className="space-y-3">
+        <h2 className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+          Moments
+        </h2>
+        <div className="grid grid-cols-2 gap-3">
+          <EventDialog
+            type="SUICIDAL_IDEATION"
+            label="Idée suicidaire"
+            title="Idée suicidaire"
+            timeZone={user.timezone}
+          />
+          <EventDialog
+            type="IMPORTANT_MOMENT"
+            label="Moment important"
+            title="Moment important"
+            timeZone={user.timezone}
+          />
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+          Check-in
+        </h2>
+        <div className="rounded-3xl bg-card p-4 ring-1 ring-foreground/10">
+          <CheckinPanel items={checkin} />
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+          Activités
+        </h2>
+        <div className="rounded-3xl bg-card p-4 ring-1 ring-foreground/10">
+          <ActivitiesPanel activities={activities} />
+        </div>
+      </section>
+
+      <ProposalSection
+        link={calendarLink({
+          caldavUsername: account?.caldavUsername ?? null,
+          caldavAppPasswordEncrypted: account?.caldavAppPasswordEncrypted ?? null,
+          caldavCalendarUrl: account?.caldavCalendarUrl ?? null,
+        })}
+        proposal={visibleProposal}
+      />
+
+      {hasRhythm ? (
+        <section className="space-y-3">
+          <h2 className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+            Rythme
+          </h2>
+          <dl className="space-y-2 text-sm leading-6">
+            {log?.wakeTime ? (
+              <div className="flex justify-between gap-4">
+                <dt>Réveil</dt>
+                <dd className="tabular-nums">{formatClock(log.wakeTime, user.timezone)}</dd>
+              </div>
+            ) : null}
+            {log?.sleepTime ? (
+              <div className="flex justify-between gap-4">
+                <dt>Coucher</dt>
+                <dd className="tabular-nums">{formatClock(log.sleepTime, user.timezone)}</dd>
+              </div>
+            ) : null}
+            {log?.notes ? (
+              <div>
+                <dt className="text-muted-foreground">Notes</dt>
+                <dd className="whitespace-pre-wrap">{log.notes}</dd>
+              </div>
+            ) : null}
+          </dl>
+        </section>
+      ) : null}
+
+      <section className="space-y-3">
+        <h2 className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+          Événements
+        </h2>
+        {events.length === 0 ? (
+          <p className="text-sm leading-6 text-muted-foreground">Aucun événement aujourd&apos;hui.</p>
+        ) : (
+          <ul className="space-y-2">
+            {events.map((event) => (
+              <li key={event.id} className="rounded-2xl bg-card px-4 py-3 ring-1 ring-foreground/10">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="font-medium">
+                      {formatClock(event.occurredAt, user.timezone)} · {EVENT_LABELS[event.type]}
+                    </p>
+                    {event.context ? (
+                      <p className="mt-1 text-sm leading-6 whitespace-pre-wrap text-muted-foreground">
+                        {event.context}
+                      </p>
+                    ) : null}
+                  </div>
+                  <form action={removeEvent}>
+                    <input type="hidden" name="id" value={event.id} />
+                    <Button type="submit" variant="ghost" size="sm">
+                      Retirer
+                    </Button>
+                  </form>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function capitalizeFirst(value: string): string {
+  return value.charAt(0).toLocaleUpperCase("fr-FR") + value.slice(1);
+}

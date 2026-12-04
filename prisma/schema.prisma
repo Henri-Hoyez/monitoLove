@@ -1,0 +1,275 @@
+// Schéma mono-utilisateur. Les dates de journal sont des jours civils
+// YYYY-MM-DD dans le fuseau de UserConfig, pas des instants UTC.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model UserConfig {
+  id                         String   @id @default(cuid())
+  email                      String   @unique
+  passwordHash               String
+  timezone                   String   @default("Europe/Paris")
+  apiKeyHash                 String?
+  /// Serveur CalDAV. Pour iCloud : https://caldav.icloud.com
+  caldavUrl                  String?
+  caldavUsername             String?
+  caldavAppPasswordEncrypted String?
+  /// Collection où les horaires validés sont écrits.
+  caldavCalendarUrl          String?
+  defaultTransitionMinutes   Int      @default(15)
+  workKeywords               String[] @default(["meeting", "réunion", "call"])
+  /// Plage des moments qui coûtent, HH:mm. 00:00 en fin de plage veut dire minuit.
+  workWindowStart            String   @default("08:00")
+  workWindowEnd              String   @default("18:00")
+  /// Plage des moments qui rechargent.
+  socialWindowStart          String   @default("18:30")
+  socialWindowEnd            String   @default("00:00")
+  /// Heure locale HH:mm de l'évaluation du soir.
+  evaluationLocalTime        String   @default("21:00")
+  morningReminderLocalTime   String?  @default("08:30")
+  eveningReminderLocalTime   String?  @default("21:30")
+  /// Jour civil déjà traité, pour ne pas renvoyer le même rappel.
+  lastMorningReminderDate    String?  @db.VarChar(10)
+  lastEveningReminderDate    String?  @db.VarChar(10)
+  lastEvaluationDate         String?  @db.VarChar(10)
+  createdAt                  DateTime @default(now())
+  updatedAt                  DateTime @updatedAt
+
+  dailyLogs         DailyLog[]
+  events            TimestampedEvent[]
+  activities        Activity[]
+  activityEntries   ActivityEntry[]
+  rules             Rule[]
+  proposals         ScheduleProposal[]
+  pushSubscriptions PushSubscription[]
+  checkinMetrics    CheckinMetric[]
+  checkinAnswers    CheckinAnswer[]
+}
+
+model DailyLog {
+  id            String     @id @default(cuid())
+  userId        String
+  user          UserConfig @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date          String     @db.VarChar(10)
+  wakeTime      DateTime?
+  sleepTime     DateTime?
+  sleepQuality  Int?
+  energyLevel   Int?
+  mentalState   Int?
+  physicalState Int?
+  workMinutes   Int?
+  socialMinutes Int?
+  sportMinutes  Int?
+  notes         String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  @@unique([userId, date])
+  @@index([date])
+}
+
+model Activity {
+  id        String          @id @default(cuid())
+  userId    String
+  user      UserConfig      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  /// Forme comparée, pour éviter Musculation et musculation en double.
+  nameKey   String
+  /// Famille conservée pour les règles à venir.
+  category  ActivityCategory
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  entries   ActivityEntry[]
+
+  @@unique([userId, nameKey])
+  @@index([userId])
+}
+
+model ActivityEntry {
+  id         String     @id @default(cuid())
+  userId     String
+  user       UserConfig @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activityId String
+  activity   Activity   @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  date       String     @db.VarChar(10)
+  minutes    Int
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  @@unique([activityId, date])
+  @@index([userId, date])
+}
+
+model CheckinMetric {
+  id        String          @id @default(cuid())
+  userId    String
+  user      UserConfig      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label     String
+  /// Forme comparée, pour éviter deux fois la même question.
+  nameKey   String
+  kind      CheckinKind
+  /// Relie une question d'origine à la colonne du journal utilisée par les règles.
+  builtin   CheckinBuiltin?
+  enabled   Boolean         @default(true)
+  position  Int
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  answers   CheckinAnswer[]
+
+  @@unique([userId, nameKey])
+  @@unique([userId, builtin])
+  @@index([userId, position])
+}
+
+model CheckinAnswer {
+  id         String        @id @default(cuid())
+  userId     String
+  user       UserConfig    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  metricId   String
+  metric     CheckinMetric @relation(fields: [metricId], references: [id], onDelete: Cascade)
+  date       String        @db.VarChar(10)
+  scaleValue Int?
+  boolValue  Boolean?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@unique([metricId, date])
+  @@index([userId, date])
+}
+
+model TimestampedEvent {
+  id         String               @id @default(cuid())
+  userId     String
+  user       UserConfig           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       TimestampedEventType
+  occurredAt DateTime             @default(now())
+  context    String?
+  intensity  Int?
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @updatedAt
+
+  @@index([userId, occurredAt])
+  @@index([type, occurredAt])
+}
+
+model Rule {
+  id             String             @id @default(cuid())
+  userId         String
+  user           UserConfig         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  description    String
+  isActive       Boolean            @default(true)
+  evaluationType EvaluationType
+  metric         RuleMetric
+  operator       ComparisonOperator
+  threshold      Float
+  windowDays     Int
+  actionType     ActionType
+  actionParams   Json
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@unique([userId, name])
+  @@index([userId, isActive])
+}
+
+model ScheduleProposal {
+  id             String         @id @default(cuid())
+  userId         String
+  user           UserConfig     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targetDate     String         @db.VarChar(10)
+  /// [{ "id", "name" }]
+  triggeredRules Json
+  summaryMessage String
+  /// [{ "title", "start", "end", "kind" }]
+  proposedEvents Json
+  status         ProposalStatus @default(PENDING)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([userId, targetDate])
+  @@index([status])
+}
+
+model PushSubscription {
+  id        String     @id @default(cuid())
+  userId    String
+  user      UserConfig @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String     @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime   @default(now())
+
+  @@index([userId])
+}
+
+enum CheckinKind {
+  SCALE
+  BOOLEAN
+  COUNTER
+}
+
+enum CheckinBuiltin {
+  ENERGY
+  MENTAL
+  PHYSICAL
+  SLEEP
+}
+
+enum ActivityCategory {
+  COST
+  SUPPORT
+  REGULATION
+}
+
+enum TimestampedEventType {
+  SUICIDAL_IDEATION
+  IMPORTANT_MOMENT
+  SPORT
+  SOCIAL
+  OTHER
+}
+
+enum EvaluationType {
+  INSTANT
+  TREND_CONSECUTIVE
+  TREND_AVERAGE
+}
+
+enum RuleMetric {
+  SUICIDAL_IDEATION
+  ENERGY
+  MENTAL_STATE
+  SLEEP_QUALITY
+  WORK_MINUTES
+}
+
+enum ComparisonOperator {
+  LT
+  LTE
+  GT
+  GTE
+  EQ
+  EXISTS
+}
+
+enum ActionType {
+  REDUCE_WORK
+  INCREASE_WORK
+  ADD_SOCIAL_SLOT
+  ADD_CALM_SLOT
+  NOTIFY_ONLY
+}
+
+enum ProposalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  APPLIED
+}

@@ -1,0 +1,111 @@
+import "server-only";
+import {
+  addCivilDays,
+  civilDate,
+  formatCivilDate,
+  formatClock,
+  recentCivilDates,
+  zonedLocalToDate,
+} from "@/lib/civil-time";
+import type { ActivityCategory } from "@/lib/activity-types";
+import type { HistoryActivity, HistorySnapshot, WindowDays } from "@/lib/history-types";
+import { EVENT_LABELS } from "@/lib/journal";
+import { answersByDate } from "@/lib/checkin-data";
+import { getPrisma } from "@/lib/prisma";
+
+export type { HistoryEvent, HistoryPoint, HistorySnapshot, WindowDays } from "@/lib/history-types";
+
+export function parseWindowDays(value: string | undefined): WindowDays {
+  return value === "30" ? 30 : 7;
+}
+
+export async function loadHistory(
+  userId: string,
+  timeZone: string,
+  days: WindowDays,
+  now = new Date(),
+): Promise<HistorySnapshot> {
+  const dates = recentCivilDates(timeZone, days, now);
+  const from = dates[0] ?? addCivilDays(recentCivilDates(timeZone, 1, now)[0] ?? "1970-01-01", 0);
+  const to = dates[dates.length - 1] ?? from;
+  const rangeStart = zonedLocalToDate(`${from}T00:00`, timeZone);
+  const rangeEnd = new Date(zonedLocalToDate(`${to}T23:59`, timeZone).getTime() + 59_999);
+
+  const prisma = getPrisma();
+  const [logs, events, entries, answers] = await Promise.all([
+    prisma.dailyLog.findMany({
+      where: { userId, date: { gte: from, lte: to } },
+    }),
+    prisma.timestampedEvent.findMany({
+      where: { userId, occurredAt: { gte: rangeStart, lte: rangeEnd } },
+      orderBy: { occurredAt: "desc" },
+    }),
+    prisma.activityEntry.findMany({
+      where: { userId, date: { gte: from, lte: to } },
+      include: { activity: { select: { name: true, nameKey: true, category: true } } },
+    }),
+    answersByDate(userId, from, to),
+  ]);
+
+  const byDate = new Map(logs.map((log) => [log.date, log]));
+  const activitiesByDate = new Map<string, Map<string, HistoryActivity>>();
+  for (const entry of entries) {
+    const day = activitiesByDate.get(entry.date) ?? new Map();
+    day.set(entry.activity.nameKey, {
+      name: entry.activity.name,
+      minutes: entry.minutes,
+      category: entry.activity.category,
+    });
+    activitiesByDate.set(entry.date, day);
+  }
+  const ideationByDate = new Map<string, number>();
+  for (const event of events) {
+    if (event.type !== "SUICIDAL_IDEATION") continue;
+    const date = civilDate(timeZone, event.occurredAt);
+    ideationByDate.set(date, (ideationByDate.get(date) ?? 0) + 1);
+  }
+
+  const points = dates.map((date) => {
+    const log = byDate.get(date);
+    const named = new Map(activitiesByDate.get(date) ?? []);
+    const legacy: Array<[string, string, ActivityCategory, number | null | undefined]> = [
+      ["travail", "Travail", "COST", log?.workMinutes],
+      ["social", "Social", "SUPPORT", log?.socialMinutes],
+      ["sport", "Sport", "REGULATION", log?.sportMinutes],
+    ];
+    for (const [key, name, category, minutes] of legacy) {
+      if (minutes == null || named.has(key)) continue;
+      named.set(key, { name, minutes, category });
+    }
+    return {
+      date,
+      label: formatCivilDate(date, timeZone),
+      energy: log?.energyLevel ?? null,
+      mental: log?.mentalState ?? null,
+      physical: log?.physicalState ?? null,
+      sleep: log?.sleepQuality ?? null,
+      activities: [...named.values()].sort((a, b) => a.name.localeCompare(b.name, "fr")),
+      answers: (answers.get(date) ?? []).map(({ label, value }) => ({ label, value })),
+      ideationCount: ideationByDate.get(date) ?? 0,
+      wake: log?.wakeTime ? formatClock(log.wakeTime, timeZone) : null,
+      sleepTime: log?.sleepTime ? formatClock(log.sleepTime, timeZone) : null,
+      notes: log?.notes ?? null,
+    };
+  });
+
+  return {
+    days,
+    from,
+    to,
+    points,
+    events: events.map((event) => ({
+      id: event.id,
+      type: event.type,
+      label: EVENT_LABELS[event.type],
+      date: formatCivilDate(civilDate(timeZone, event.occurredAt), timeZone),
+      time: formatClock(event.occurredAt, timeZone),
+      context: event.context,
+      intensity: event.intensity,
+    })),
+  };
+}

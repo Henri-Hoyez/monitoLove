@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F3E8FF" />
+      <stop offset="50%" stop-color="#FCE7F3" />
+      <stop offset="100%" stop-color="#E0F2FE" />
+    </linearGradient>
+
+    
+    <linearGradient id="starGrad" x1="20%" y1="10%" x2="80%" y2="90%">
+      <stop offset="0%" stop-color="#FFF275" />
+      <stop offset="55%" stop-color="#FFD43B" />
+      <stop offset="100%" stop-color="#FFA900" />
+    </linearGradient>
+
+    
+    <linearGradient id="heartGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF8FA3" />
+      <stop offset="100%" stop-color="#FF4D6D" />
+    </linearGradient>
+
+    
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#7E22CE" flood-opacity="0.14" />
+    </filter>
+  </defs>
+
+  
+  <rect x="16" y="16" width="480" height="480" rx="115" fill="url(#bgGrad)" />
+  <rect x="16" y="16" width="480" height="480" rx="115" fill="none" stroke="#FFFFFF" stroke-width="6" opacity="0.8" />
+
+  
+  <circle cx="256" cy="268" r="165" fill="#FFFFFF" opacity="0.45" />
+
+  
+  <g filter="url(#softShadow)">
+    
+    <path d="M 256 96
+             C 268 96, 276 112, 304 176
+             C 310 190, 318 195, 334 198
+             C 402 208, 422 212, 426 225
+             C 430 238, 415 252, 364 300
+             C 352 311, 349 320, 352 336
+             C 365 404, 368 424, 356 432
+             C 344 440, 326 428, 268 394
+             C 256 387, 256 387, 244 394
+             C 186 428, 168 440, 156 432
+             C 144 424, 147 404, 160 336
+             C 163 320, 160 311, 148 300
+             C 97 252, 82 238, 86 225
+             C 90 212, 110 208, 178 198
+             C 194 195, 202 190, 208 176
+             C 236 112, 244 96, 256 96 Z" fill="url(#starGrad)" stroke="#C27803" stroke-width="11" stroke-linejoin="round" />
+
+    
+    <path d="M 243 132 C 234 150, 226 168, 222 178" stroke="#FFFBEB" stroke-width="9" stroke-linecap="round" opacity="0.85" fill="none" />
+    <circle cx="215" cy="193" r="4.5" fill="#FFFBEB" opacity="0.85" />
+    
+    <path d="M 116 226 C 132 223, 148 220, 160 218" stroke="#FFFBEB" stroke-width="8" stroke-linecap="round" opacity="0.8" fill="none" />
+    <circle cx="174" cy="216" r="4" fill="#FFFBEB" opacity="0.8" />
+
+    <path d="M 172 372 C 169 388, 167 400, 166 408" stroke="#FFFBEB" stroke-width="8" stroke-linecap="round" opacity="0.75" fill="none" />
+    <circle cx="176" cy="356" r="4" fill="#FFFBEB" opacity="0.75" />
+
+    
+    <path d="M 197 234 Q 208 228 219 233" stroke="#5C2D0C" stroke-width="6.5" stroke-linecap="round" fill="none" />
+    <path d="M 293 233 Q 304 228 315 234" stroke="#5C2D0C" stroke-width="6.5" stroke-linecap="round" fill="none" />
+
+    
+    <ellipse cx="208" cy="272" rx="21" ry="25" fill="#4A2007" />
+    <path d="M 193 263 A 16 18 0 0 1 223 263" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.9" />
+    <circle cx="201" cy="264" r="7.5" fill="#FFFFFF" />
+    <circle cx="216" cy="281" r="4" fill="#FFFFFF" />
+
+    
+    <ellipse cx="304" cy="272" rx="21" ry="25" fill="#4A2007" />
+    <path d="M 289 263 A 16 18 0 0 1 319 263" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.9" />
+    <circle cx="297" cy="264" r="7.5" fill="#FFFFFF" />
+    <circle cx="312" cy="281" r="4" fill="#FFFFFF" />
+
+    
+    <ellipse cx="187" cy="306" rx="19" ry="9.5" fill="#FF8FA3" opacity="0.75" />
+    <line x1="179" y1="309" x2="183" y2="303" stroke="#FB6F92" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="186" y1="309" x2="190" y2="303" stroke="#FB6F92" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="193" y1="309" x2="197" y2="303" stroke="#FB6F92" stroke-width="2.5" stroke-linecap="round" />
+
+    <ellipse cx="325" cy="306" rx="19" ry="9.5" fill="#FF8FA3" opacity="0.75" />
+    <line x1="315" y1="309" x2="319" y2="303" stroke="#FB6F92" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="322" y1="309" x2="326" y2="303" stroke="#FB6F92" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="329" y1="309" x2="333" y2="303" stroke="#FB6F92" stroke-width="2.5" stroke-linecap="round" />
+
+    
+    <path d="M 243 283 Q 249.5 294 256 284 Q 262.5 294 269 283" stroke="#4A2007" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+  </g>
+
+  
+  <g transform="translate(362, 92) rotate(14)">
+    <path d="M 32 56
+             C 32 56, 4 38, 4 19
+             C 4 9, 12 2, 21 2
+             C 26.5 2, 30.5 5, 32 9
+             C 33.5 5, 37.5 2, 43 2
+             C 52 2, 60 9, 60 19
+             C 60 38, 32 56, 32 56 Z" fill="url(#heartGrad)" stroke="#FFFFFF" stroke-width="4" />
+    <circle cx="17" cy="14" r="3.5" fill="#FFFFFF" opacity="0.8" />
+  </g>
+</svg>

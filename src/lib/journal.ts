@@ -46,8 +46,8 @@ function minutes(value: unknown): number | undefined {
 }
 
 type LogWrite = {
-  wakeTime?: Date;
-  sleepTime?: Date;
+  wakeTime?: Date | null;
+  sleepTime?: Date | null;
   sleepQuality?: number | null;
   energyLevel?: number | null;
   mentalState?: number | null;
@@ -64,6 +64,16 @@ async function upsertLog(userId: string, date: string, data: LogWrite) {
     create: { userId, date, ...data },
     update: data,
   });
+}
+
+export async function setLogInstant(
+  userId: string,
+  date: string,
+  field: "wakeTime" | "sleepTime",
+  at: Date | null,
+): Promise<void> {
+  if (!isCivilDate(date)) throw new Error("date illisible");
+  await upsertLog(userId, date, { [field]: at });
 }
 
 export async function recordInstant(

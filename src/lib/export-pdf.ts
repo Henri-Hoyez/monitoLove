@@ -104,7 +104,7 @@ export async function historyToPdf(snapshot: HistorySnapshot, email: string): Pr
   heading("Événements");
   if (snapshot.events.length === 0) text("Aucun événement sur cette période.", 11, regular);
   for (const event of snapshot.events) {
-    const intensity = event.intensity != null ? `, intensité ${event.intensity}` : "";
+    const intensity = event.intensity != null ? `, puissance ${event.intensity}` : "";
     text(`${event.date} ${event.time} - ${event.label}${intensity}`, 11, bold);
     if (event.context) text(event.context, 11, regular);
   }

@@ -7,6 +7,13 @@ import sharp from "sharp";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const iconsDir = join(root, "public", "icons");
 const svg = await readFile(join(iconsDir, "icon.svg"));
+// iOS ignore une icône dès qu'un pixel est transparent et affiche alors
+// la lettre du nom. Le dégradé couvre donc tout le carré, sans canal alpha.
+const opaqueSvg = Buffer.from(
+  svg
+    .toString()
+    .replace("</defs>", '</defs><rect width="512" height="512" fill="url(#bgGrad)"/>'),
+);
 
 await mkdir(iconsDir, { recursive: true });
 
@@ -17,11 +24,17 @@ const pngFiles = [
 ];
 
 for (const [name, size] of pngFiles) {
-  await sharp(svg, { density: 384 })
+  await sharp(opaqueSvg, { density: 384 })
     .resize(size, size)
+    .flatten({ background: "#F3E8FF" })
     .png()
     .toFile(join(iconsDir, name));
 }
+
+await writeFile(
+  join(root, "public", "apple-touch-icon.png"),
+  await readFile(join(iconsDir, "apple-touch-icon.png")),
+);
 
 const icoPngs = await Promise.all(
   [16, 32, 48].map((size) =>

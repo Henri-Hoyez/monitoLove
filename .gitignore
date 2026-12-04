@@ -37,6 +37,9 @@ yarn-error.log*
 # prisma client généré
 /src/generated
 
+# certificat local du Pi
+/deploy/certs
+
 # vercel
 .vercel
 

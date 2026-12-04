@@ -23,7 +23,7 @@ import {
 } from "@/lib/rule-model";
 
 const controlClassName =
-  "h-12 w-full rounded-lg border border-input bg-transparent px-3.5 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
+  "h-12 w-full rounded-lg border border-input bg-card px-3.5 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
 
 export function RuleForm({ ruleId, values }: { ruleId: string; values: RuleFormValues }) {
   const [state, action, pending] = useActionState(saveRule, null);
@@ -49,7 +49,7 @@ export function RuleForm({ ruleId, values }: { ruleId: string; values: RuleFormV
           maxLength={500}
           required
           rows={3}
-          className="w-full rounded-lg border border-input bg-transparent px-3.5 py-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+          className="w-full rounded-lg border border-input bg-card px-3.5 py-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
         />
       </label>
       <label className="flex items-center gap-3 text-sm">

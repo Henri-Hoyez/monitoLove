@@ -1,13 +1,16 @@
 import { Suspense } from "react";
 import { ActivitiesPanel } from "@/components/activities-panel";
+import { BrandMark } from "@/components/brand-mark";
 import { AppShell } from "@/components/app-shell";
 import { CheckinPanel } from "@/components/checkin-panel";
+import { CheckinRhythm } from "@/components/checkin-rhythm";
 import { EventDialog } from "@/components/event-dialog";
 import { Button } from "@/components/ui/button";
 import { listTodayActivities } from "@/lib/activities";
 import { listTodayCheckin } from "@/lib/checkin-data";
+import { nightBounds } from "@/lib/checkin-rhythm";
 import { getCurrentUser } from "@/lib/auth";
-import { addCivilDays, civilDate, formatCivilDate, formatClock, formatLongDate, zonedLocalToDate } from "@/lib/civil-time";
+import { addCivilDays, civilDate, clockValue, formatCivilDate, formatClock, formatLongDate, zonedLocalToDate } from "@/lib/civil-time";
 import { ProposalSection } from "@/components/proposal-section";
 import { removeEvent } from "@/lib/journal-actions";
 import { calendarLink } from "@/lib/calendar-config";
@@ -28,13 +31,18 @@ export default function Home() {
 async function HomePanel() {
   const user = await getCurrentUser();
   const today = civilDate(user.timezone);
+  const yesterday = addCivilDays(today, -1);
   const dayStart = zonedLocalToDate(`${today}T00:00`, user.timezone);
   const dayEnd = new Date(zonedLocalToDate(`${today}T23:59`, user.timezone).getTime() + 59_999);
   const prisma = getPrisma();
 
-  const [log, events, proposal, activities, account, checkin] = await Promise.all([
+  const [log, previousNight, events, proposal, activities, account, checkin] = await Promise.all([
     prisma.dailyLog.findUnique({
       where: { userId_date: { userId: user.id, date: today } },
+    }),
+    prisma.dailyLog.findUnique({
+      where: { userId_date: { userId: user.id, date: yesterday } },
+      select: { sleepTime: true },
     }),
     prisma.timestampedEvent.findMany({
       where: { userId: user.id, occurredAt: { gte: dayStart, lte: dayEnd } },
@@ -60,7 +68,8 @@ async function HomePanel() {
     listTodayCheckin(user.id, today),
   ]);
 
-  const hasRhythm = Boolean(log?.wakeTime || log?.sleepTime || log?.notes);
+  const night = nightBounds(previousNight?.sleepTime ?? null, log?.sleepTime ?? null, log?.wakeTime ?? null);
+  const hasNotes = Boolean(log?.notes);
 
   const tomorrow = addCivilDays(today, 1);
   const proposalTitle =
@@ -84,8 +93,8 @@ async function HomePanel() {
 
   return (
     <div className="flex flex-col gap-8">
-      <header>
-        <p className="text-sm text-muted-foreground">MonitoLove</p>
+      <header className="space-y-5">
+        <BrandMark />
         <h1 className="text-3xl font-semibold tracking-tight">
           {capitalizeFirst(formatLongDate(user.timezone))}
         </h1>
@@ -116,6 +125,10 @@ async function HomePanel() {
           Check-in
         </h2>
         <div className="rounded-3xl bg-card p-4 ring-1 ring-foreground/10">
+          <CheckinRhythm
+            bed={night.bed ? clockValue(night.bed, user.timezone) : null}
+            wake={night.wake ? clockValue(night.wake, user.timezone) : null}
+          />
           <CheckinPanel items={checkin} />
         </div>
       </section>
@@ -138,31 +151,12 @@ async function HomePanel() {
         proposal={visibleProposal}
       />
 
-      {hasRhythm ? (
+      {hasNotes ? (
         <section className="space-y-3">
           <h2 className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
-            Rythme
+            Notes
           </h2>
-          <dl className="space-y-2 text-sm leading-6">
-            {log?.wakeTime ? (
-              <div className="flex justify-between gap-4">
-                <dt>Réveil</dt>
-                <dd className="tabular-nums">{formatClock(log.wakeTime, user.timezone)}</dd>
-              </div>
-            ) : null}
-            {log?.sleepTime ? (
-              <div className="flex justify-between gap-4">
-                <dt>Coucher</dt>
-                <dd className="tabular-nums">{formatClock(log.sleepTime, user.timezone)}</dd>
-              </div>
-            ) : null}
-            {log?.notes ? (
-              <div>
-                <dt className="text-muted-foreground">Notes</dt>
-                <dd className="whitespace-pre-wrap">{log.notes}</dd>
-              </div>
-            ) : null}
-          </dl>
+          <p className="text-sm leading-6 whitespace-pre-wrap">{log?.notes}</p>
         </section>
       ) : null}
 
@@ -180,6 +174,9 @@ async function HomePanel() {
                   <div>
                     <p className="font-medium">
                       {formatClock(event.occurredAt, user.timezone)} · {EVENT_LABELS[event.type]}
+                      {event.type === "SUICIDAL_IDEATION" && event.intensity != null
+                        ? ` · puissance ${event.intensity}`
+                        : ""}
                     </p>
                     {event.context ? (
                       <p className="mt-1 text-sm leading-6 whitespace-pre-wrap text-muted-foreground">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -45,7 +46,7 @@ export function CheckinSettings({ metrics }: { metrics: CheckinItem[] }) {
           <select
             name="kind"
             defaultValue="BOOLEAN"
-            className="h-12 w-full rounded-lg border border-input bg-transparent px-3.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+            className="h-12 w-full rounded-lg border border-input bg-card px-3.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
           >
             <option value="BOOLEAN">Oui ou non</option>
             <option value="SCALE">Note de 1 à 10</option>
@@ -104,29 +105,34 @@ function QuestionRow({
           disabled={pending}
         />
       </label>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="flex gap-2">
         <Button
           type="button"
           variant="outline"
           size="touch"
+          className="w-12 px-0"
+          aria-label="Monter"
           disabled={pending || first}
           onClick={() => run(() => shiftCheckinQuestion(metric.id, "up"))}
         >
-          Monter
+          <ArrowUp className="size-5" />
         </Button>
         <Button
           type="button"
           variant="outline"
           size="touch"
+          className="w-12 px-0"
+          aria-label="Descendre"
           disabled={pending || last}
           onClick={() => run(() => shiftCheckinQuestion(metric.id, "down"))}
         >
-          Descendre
+          <ArrowDown className="size-5" />
         </Button>
         <Button
           type="button"
           variant="outline"
           size="touch"
+          className="min-w-0 flex-1"
           disabled={pending}
           onClick={() => run(() => toggleCheckinQuestion(metric.id, !metric.enabled))}
         >
@@ -137,6 +143,7 @@ function QuestionRow({
             type="button"
             variant="outline"
             size="touch"
+            className="min-w-0 flex-1"
             disabled={pending}
             onClick={() => run(() => deleteCheckinQuestion(metric.id))}
           >

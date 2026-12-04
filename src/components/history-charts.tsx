@@ -9,13 +9,13 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { HistoryPoint } from "@/lib/history-types";
+import { ideationSummary, type HistoryPoint } from "@/lib/history-types";
 
 const series = [
-  { key: "energy", name: "Énergie", color: "#E7C27A" },
-  { key: "mental", name: "État psychique", color: "#8FB9A8" },
-  { key: "physical", name: "État physique", color: "#8AA4C8" },
-  { key: "sleep", name: "Sommeil", color: "#E7B4C4" },
+  { key: "energy", name: "Énergie", color: "#C4922E" },
+  { key: "mental", name: "État psychique", color: "#5E9A86" },
+  { key: "physical", name: "État physique", color: "#6A86B4" },
+  { key: "sleep", name: "Sommeil", color: "#D4899E" },
 ] as const;
 
 const IDEATION = "#E15D5D";
@@ -25,7 +25,7 @@ type ChartPoint = HistoryPoint & { ideationMark: number | null };
 export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
   const data: ChartPoint[] = points.map((point) => ({
     ...point,
-    ideationMark: point.ideationCount > 0 ? 10 : null,
+    ideationMark: point.ideationPeak,
   }));
   const listed = data.filter(
     (point) =>
@@ -41,7 +41,7 @@ export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
       <div className="h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 18, right: 8, left: 0, bottom: 0 }}>
-            <CartesianGrid stroke="oklch(0.45 0.02 70 / 35%)" vertical={false} />
+            <CartesianGrid stroke="oklch(0.78 0.03 322 / 55%)" vertical={false} />
             <XAxis
               dataKey="label"
               tick={{ fill: "currentColor", fontSize: 11 }}
@@ -60,10 +60,10 @@ export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
             <Tooltip
               content={<ChartTooltip />}
               contentStyle={{
-                background: "oklch(0.24 0.02 60)",
-                border: "1px solid oklch(0.45 0.02 70 / 40%)",
-                borderRadius: 12,
-                color: "inherit",
+                background: "oklch(0.995 0.006 320)",
+                border: "1px solid oklch(0.9 0.02 322)",
+                borderRadius: 16,
+                color: "oklch(0.32 0.07 318)",
               }}
             />
             {series.map((item) => (
@@ -119,7 +119,7 @@ export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
                 point.mental != null ? `psychique ${point.mental}` : null,
                 point.physical != null ? `physique ${point.physical}` : null,
                 point.sleep != null ? `sommeil ${point.sleep}` : null,
-                point.ideationCount > 0 ? ideationLabel(point.ideationCount) : null,
+                point.ideationCount > 0 ? ideationSummary(point.ideationCount, point.ideationPeak) : null,
               ]
                 .filter(Boolean)
                 .join(", ")}
@@ -131,13 +131,9 @@ export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
   );
 }
 
-function ideationLabel(count: number): string {
-  return count > 1 ? `${count} idées suicidaires` : "idée suicidaire";
-}
-
 function IdeationDot(props: { cx?: number; cy?: number; payload?: ChartPoint }) {
   const { cx, cy, payload } = props;
-  if (!payload?.ideationCount || cx == null || cy == null) return <g />;
+  if (payload?.ideationPeak == null || cx == null || cy == null) return <g />;
   const height = 10;
   const half = 6;
   return (
@@ -169,7 +165,7 @@ function ChartTooltip({
         </p>
       ))}
       {point && point.ideationCount > 0 ? (
-        <p style={{ color: IDEATION }}>{ideationLabel(point.ideationCount)}</p>
+        <p style={{ color: IDEATION }}>{ideationSummary(point.ideationCount, point.ideationPeak)}</p>
       ) : null}
     </div>
   );

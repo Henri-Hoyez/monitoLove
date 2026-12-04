@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "MonitoLove",
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
   },
   formatDetection: {
     telephone: false,
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#221E1A",
+  themeColor: "#F6F1FB",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -52,7 +52,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="fr" className={`${nunito.variable} dark h-full`}>
+    <html lang="fr" className={`${nunito.variable} h-full`}>
+      <head>
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+      </head>
       <body className="min-h-dvh flex flex-col antialiased">{children}</body>
     </html>
   );

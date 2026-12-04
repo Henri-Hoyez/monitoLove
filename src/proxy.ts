@@ -10,6 +10,7 @@ function isPublic(pathname: string): boolean {
   if (pathname === "/sw.js") return true;
   if (pathname === "/api/cron") return true;
   if (pathname === "/favicon.ico") return true;
+  if (pathname === "/monitolove.mobileconfig") return true;
   if (pathname.startsWith("/icons/")) return true;
   return false;
 }

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/lib/action-state";
 import { getCurrentUser } from "@/lib/auth";
-import { civilDate } from "@/lib/civil-time";
+import { addCivilDays, civilDate, clockValue, zonedLocalToDate } from "@/lib/civil-time";
 import {
   addCheckinMetric,
   moveCheckinMetric,
@@ -14,6 +14,9 @@ import {
   saveCheckinScale,
   setCheckinEnabled,
 } from "@/lib/checkin-data";
+import { isClock, nightBounds, rhythmWrites } from "@/lib/checkin-rhythm";
+import { setLogInstant } from "@/lib/journal";
+import { getPrisma } from "@/lib/prisma";
 
 function refreshCheckin() {
   revalidatePath("/");
@@ -80,6 +83,46 @@ export async function shiftCheckinQuestion(metricId: string, direction: "up" | "
   const user = await getCurrentUser();
   const result = await moveCheckinMetric(user.id, metricId, direction);
   if ("error" in result) return { error: result.error };
+  refreshCheckin();
+  return { ok: true };
+}
+
+export async function saveCheckinRhythm(
+  field: "bed" | "wake",
+  value: string | null,
+): Promise<ActionState> {
+  if (field !== "bed" && field !== "wake") return { error: "Cette heure n'est pas reconnue." };
+  if (value != null && !isClock(value)) return { error: "L'heure est illisible." };
+  const user = await getCurrentUser();
+  const today = civilDate(user.timezone);
+  const yesterday = addCivilDays(today, -1);
+  const prisma = getPrisma();
+  const [todayLog, yesterdayLog] = await Promise.all([
+    prisma.dailyLog.findUnique({
+      where: { userId_date: { userId: user.id, date: today } },
+      select: { wakeTime: true, sleepTime: true },
+    }),
+    prisma.dailyLog.findUnique({
+      where: { userId_date: { userId: user.id, date: yesterday } },
+      select: { sleepTime: true },
+    }),
+  ]);
+  const bounds = nightBounds(
+    yesterdayLog?.sleepTime ?? null,
+    todayLog?.sleepTime ?? null,
+    todayLog?.wakeTime ?? null,
+  );
+  const writes = rhythmWrites({
+    bed: bounds.bed ? clockValue(bounds.bed, user.timezone) : null,
+    wake: bounds.wake ? clockValue(bounds.wake, user.timezone) : null,
+    field,
+    next: value,
+  });
+  for (const write of writes) {
+    const date = write.day === "today" ? today : yesterday;
+    const at = write.time ? zonedLocalToDate(`${date}T${write.time}`, user.timezone) : null;
+    await setLogInstant(user.id, date, write.field, at);
+  }
   refreshCheckin();
   return { ok: true };
 }

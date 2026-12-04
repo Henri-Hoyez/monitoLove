@@ -58,11 +58,16 @@ export async function loadHistory(
     });
     activitiesByDate.set(entry.date, day);
   }
-  const ideationByDate = new Map<string, number>();
+  const ideationByDate = new Map<string, { count: number; peak: number | null }>();
   for (const event of events) {
     if (event.type !== "SUICIDAL_IDEATION") continue;
     const date = civilDate(timeZone, event.occurredAt);
-    ideationByDate.set(date, (ideationByDate.get(date) ?? 0) + 1);
+    const current = ideationByDate.get(date) ?? { count: 0, peak: null };
+    current.count += 1;
+    if (event.intensity != null && (current.peak == null || event.intensity > current.peak)) {
+      current.peak = event.intensity;
+    }
+    ideationByDate.set(date, current);
   }
 
   const points = dates.map((date) => {
@@ -86,7 +91,8 @@ export async function loadHistory(
       sleep: log?.sleepQuality ?? null,
       activities: [...named.values()].sort((a, b) => a.name.localeCompare(b.name, "fr")),
       answers: (answers.get(date) ?? []).map(({ label, value }) => ({ label, value })),
-      ideationCount: ideationByDate.get(date) ?? 0,
+      ideationCount: ideationByDate.get(date)?.count ?? 0,
+      ideationPeak: ideationByDate.get(date)?.peak ?? null,
       wake: log?.wakeTime ? formatClock(log.wakeTime, timeZone) : null,
       sleepTime: log?.sleepTime ? formatClock(log.sleepTime, timeZone) : null,
       notes: log?.notes ?? null,

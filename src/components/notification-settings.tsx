@@ -3,7 +3,70 @@
 import { useActionState, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { notificationAccess, type NotificationAccess } from "@/lib/notification-access";
 import { runEvaluationNow, saveNotificationSettings } from "@/lib/notification-actions";
+
+function NotificationAccessNote({ access }: { access: NotificationAccess }) {
+  if (access.kind === "ready") {
+    return (
+      <p className="text-sm leading-6 text-muted-foreground">
+        Sur iPhone, activez les notifications depuis l&apos;icône de l&apos;écran d&apos;accueil.
+      </p>
+    );
+  }
+  if (access.kind === "home-screen") {
+    return (
+      <p className="text-sm leading-6 text-muted-foreground">
+        Safari sur iPhone ne reçoit pas les notifications. Ajoutez cette page à l&apos;écran
+        d&apos;accueil : Partager, puis Sur l&apos;écran d&apos;accueil. Ouvrez l&apos;icône, puis
+        activez les notifications.
+      </p>
+    );
+  }
+  if (access.kind === "unsupported") {
+    return <p className="text-sm leading-6">Ce navigateur ne reçoit pas les notifications.</p>;
+  }
+  if (access.kind === "https") {
+    return (
+      <p className="text-sm leading-6 text-muted-foreground">
+        Les notifications demandent une adresse https.{" "}
+        <a className="underline" href={access.profileUrl}>
+          Téléchargez le certificat
+        </a>
+        , activez la confiance, puis ouvrez{" "}
+        <a className="underline" href={access.httpsUrl}>
+          {access.httpsUrl.replace(/^https:\/\//, "")}
+        </a>
+        .
+      </p>
+    );
+  }
+  return (
+    <div className="space-y-3 text-sm leading-6 text-muted-foreground">
+      <p>
+        Safari sur iPhone ne reçoit pas les notifications. Elles arrivent depuis l&apos;icône de
+        l&apos;écran d&apos;accueil, à une adresse https.
+      </p>
+      <ol className="list-decimal space-y-2 pl-5">
+        <li>
+          <a className="underline" href={access.profileUrl}>
+            Téléchargez le certificat
+          </a>
+          , installez-le, puis dans Réglages, Général, Informations, Réglages des certificats,
+          activez la confiance pour MonitoLove.
+        </li>
+        <li>
+          Ouvrez{" "}
+          <a className="underline" href={access.httpsUrl}>
+            {access.httpsUrl.replace(/^https:\/\//, "")}
+          </a>
+          , puis Partager et Sur l&apos;écran d&apos;accueil.
+        </li>
+        <li>Ouvrez l&apos;icône, puis activez les notifications.</li>
+      </ol>
+    </div>
+  );
+}
 
 function applicationServerKey(base64: string): ArrayBuffer {
   const padding = "=".repeat((4 - (base64.length % 4)) % 4);
@@ -36,9 +99,23 @@ export function NotificationSettings({
   const [enabled, setEnabled] = useState(false);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [access, setAccess] = useState<NotificationAccess>({ kind: "ready" });
 
   useEffect(() => {
-    if (!pushReady) return;
+    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      ("standalone" in navigator &&
+        Boolean((navigator as Navigator & { standalone?: boolean }).standalone));
+    const pushApi =
+      "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
+    setAccess(
+      notificationAccess(
+        { secure: window.isSecureContext, ios, standalone, pushApi },
+        window.location.href,
+      ),
+    );
+    if (!pushReady || !pushApi || !window.isSecureContext) return;
     currentSubscription()
       .then((subscription) => setEnabled(Boolean(subscription)))
       .catch(() => setEnabled(false));
@@ -50,7 +127,7 @@ export function NotificationSettings({
     setNote("");
     try {
       if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
-        setNote("Ce navigateur ne reçoit pas les notifications.");
+        setNote("Ouvrez MonitoLove depuis l'icône de l'écran d'accueil, en https.");
         return;
       }
       const permission = await Notification.requestPermission();
@@ -143,15 +220,11 @@ export function NotificationSettings({
       </form>
 
       <div className="space-y-3">
-        <p className="text-sm leading-6 text-muted-foreground">
-          Sur iPhone, les notifications arrivent quand MonitoLove est ouvert depuis l&apos;icône
-          de l&apos;écran d&apos;accueil. Dans Safari : Partager, puis Sur l&apos;écran d&apos;accueil.
-          Le site est en HTTPS, sauf sur cet ordinateur.
-        </p>
+        <NotificationAccessNote access={access} />
         {pushReady ? null : (
           <p className="text-sm">Les notifications ne sont pas prêtes sur ce serveur.</p>
         )}
-        {enabled ? (
+        {access.kind !== "ready" ? null : enabled ? (
           <Button type="button" variant="outline" size="touch" className="w-full" disabled={busy} onClick={disable}>
             {busy ? "Un instant…" : "Couper les notifications"}
           </Button>

@@ -18,7 +18,7 @@ import {
 } from "@/lib/journal-actions";
 
 const selectClassName =
-  "h-12 w-full rounded-lg border border-input bg-transparent px-3.5 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
+  "h-12 w-full rounded-lg border border-input bg-card px-3.5 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
 
 export function ActivitiesPanel({ activities }: { activities: TodayActivity[] }) {
   const [state, action, pending] = useActionState(addActivity, null);
@@ -35,33 +35,22 @@ export function ActivitiesPanel({ activities }: { activities: TodayActivity[] })
           Aucune activité pour le moment. Celles que vous ajoutez restent ici.
         </p>
       ) : (
-        <ul className="space-y-5">
-          {ACTIVITY_CATEGORIES.map((category) => {
-            const group = activities.filter((activity) => activity.category === category);
-            if (group.length === 0) return null;
-            return (
-              <li key={category} className="space-y-3">
-                <h3 className="text-sm font-medium text-muted-foreground">
-                  {ACTIVITY_CATEGORY_LABELS[category]}
-                </h3>
-                <ul className="space-y-3">
-                  {group.map((activity) => (
-                    <ActivityRow key={activity.id} activity={activity} />
-                  ))}
-                </ul>
-              </li>
-            );
-          })}
+        <ul className="space-y-3">
+          {ACTIVITY_CATEGORIES.flatMap((category) =>
+            activities
+              .filter((activity) => activity.category === category)
+              .map((activity) => <ActivityRow key={activity.id} activity={activity} />),
+          )}
         </ul>
       )}
       <form ref={formRef} action={action} className="space-y-3">
         <fieldset className="space-y-2">
           <legend className="text-sm text-muted-foreground">Famille</legend>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-3 gap-2">
             {ACTIVITY_CATEGORIES.map((category) => (
               <label
                 key={category}
-                className="inline-flex min-h-10 cursor-pointer items-center rounded-lg border border-input px-3 text-sm has-[:checked]:border-transparent has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50"
+                className="flex min-h-12 cursor-pointer items-center justify-center rounded-lg border border-input px-2 text-center text-sm leading-tight has-[:checked]:border-transparent has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50"
               >
                 <input
                   type="radio"

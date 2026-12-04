@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
 import { HistoryCharts } from "@/components/history-charts";
+import { LandmarkCharts } from "@/components/landmark-charts";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ACTIVITY_CATEGORY_LABELS } from "@/lib/activity-types";
 import { getCurrentUser } from "@/lib/auth";
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
 export default function HistoryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ days?: string }>;
+  searchParams: Promise<{ days?: string; left?: string; right?: string }>;
 }) {
   return (
     <AppShell>
@@ -31,7 +32,7 @@ export default function HistoryPage({
 async function HistoryPanel({
   searchParams,
 }: {
-  searchParams: Promise<{ days?: string }>;
+  searchParams: Promise<{ days?: string; left?: string; right?: string }>;
 }) {
   const user = await getCurrentUser();
   const params = await searchParams;
@@ -47,8 +48,8 @@ async function HistoryPanel({
       <header className="space-y-4">
         <h1 className="text-3xl font-semibold tracking-tight">Historique</h1>
         <div className="grid grid-cols-2 gap-2">
-          <WindowLink days={7} current={days} />
-          <WindowLink days={30} current={days} />
+          <WindowLink days={7} current={days} left={params.left} right={params.right} />
+          <WindowLink days={30} current={days} left={params.left} right={params.right} />
         </div>
       </header>
 
@@ -64,6 +65,7 @@ async function HistoryPanel({
           <h2 className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
             Repères
           </h2>
+          <LandmarkCharts points={snapshot.points} days={days} leftId={params.left} rightId={params.right} />
           <ul className="space-y-2 text-sm leading-6">
             {[...traces].reverse().map((point) => (
               <li key={point.date}>
@@ -101,6 +103,9 @@ async function HistoryPanel({
                   <div>
                     <p className="font-medium">
                       {event.date} · {event.time} · {event.label}
+                      {event.type === "SUICIDAL_IDEATION" && event.intensity != null
+                        ? ` · puissance ${event.intensity}`
+                        : ""}
                     </p>
                     {event.context ? (
                       <p className="mt-1 text-sm leading-6 whitespace-pre-wrap text-muted-foreground">
@@ -139,11 +144,26 @@ async function HistoryPanel({
   );
 }
 
-function WindowLink({ days, current }: { days: 7 | 30; current: 7 | 30 }) {
+function WindowLink({
+  days,
+  current,
+  left,
+  right,
+}: {
+  days: 7 | 30;
+  current: 7 | 30;
+  left?: string;
+  right?: string;
+}) {
   const active = days === current;
+  const params = new URLSearchParams();
+  if (days === 30) params.set("days", "30");
+  if (left) params.set("left", left);
+  if (right) params.set("right", right);
+  const query = params.toString();
   return (
     <Link
-      href={days === 7 ? "/historique" : "/historique?days=30"}
+      href={query ? `/historique?${query}` : "/historique"}
       className={cn(
         "rounded-2xl px-3 py-3 text-center text-sm",
         active ? "bg-primary font-semibold text-primary-foreground" : "bg-card ring-1 ring-foreground/10",

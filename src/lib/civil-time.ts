@@ -154,6 +154,13 @@ export function formatCivilDate(date: string, timeZone: string): string {
   }).format(zonedLocalToDate(`${date}T12:00`, timeZone));
 }
 
+export function clockValue(instant: Date, timeZone: string): string {
+  const { minutes } = civilClock(timeZone, instant);
+  const hour = Math.floor(minutes / 60);
+  const minute = minutes % 60;
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
 export function formatClock(instant: Date, timeZone: string): string {
   return new Intl.DateTimeFormat("fr-FR", {
     timeZone,

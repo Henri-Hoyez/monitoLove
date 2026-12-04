@@ -48,40 +48,39 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root,
-.dark {
-  --background: oklch(0.19 0.02 60);
-  --foreground: oklch(0.96 0.02 85);
-  --card: oklch(0.24 0.02 60);
-  --card-foreground: oklch(0.96 0.02 85);
-  --popover: oklch(0.24 0.02 60);
-  --popover-foreground: oklch(0.96 0.02 85);
-  --primary: oklch(0.86 0.11 88);
-  --primary-foreground: oklch(0.28 0.04 60);
-  --secondary: oklch(0.3 0.02 60);
-  --secondary-foreground: oklch(0.96 0.02 85);
-  --muted: oklch(0.28 0.018 60);
-  --muted-foreground: oklch(0.78 0.03 80);
-  --accent: oklch(0.32 0.03 70);
-  --accent-foreground: oklch(0.96 0.02 85);
-  --destructive: oklch(0.72 0.09 35);
-  --border: oklch(0.45 0.03 70 / 35%);
-  --input: oklch(0.32 0.02 60);
-  --ring: oklch(0.86 0.11 88);
-  --chart-1: oklch(0.86 0.11 88);
-  --chart-2: oklch(0.72 0.08 150);
-  --chart-3: oklch(0.7 0.06 230);
-  --chart-4: oklch(0.78 0.08 15);
-  --chart-5: oklch(0.9 0.03 85);
-  --radius: 1rem;
-  --sidebar: oklch(0.22 0.02 60);
-  --sidebar-foreground: oklch(0.96 0.02 85);
-  --sidebar-primary: oklch(0.86 0.11 88);
-  --sidebar-primary-foreground: oklch(0.28 0.04 60);
-  --sidebar-accent: oklch(0.3 0.02 60);
-  --sidebar-accent-foreground: oklch(0.96 0.02 85);
-  --sidebar-border: oklch(0.45 0.03 70 / 35%);
-  --sidebar-ring: oklch(0.86 0.11 88);
+:root {
+  --background: oklch(0.975 0.012 310);
+  --foreground: oklch(0.32 0.07 318);
+  --card: oklch(0.995 0.006 320);
+  --card-foreground: oklch(0.32 0.07 318);
+  --popover: oklch(0.995 0.006 320);
+  --popover-foreground: oklch(0.32 0.07 318);
+  --primary: oklch(0.42 0.11 328);
+  --primary-foreground: oklch(0.98 0.01 320);
+  --secondary: oklch(0.95 0.02 325);
+  --secondary-foreground: oklch(0.36 0.07 322);
+  --muted: oklch(0.94 0.018 318);
+  --muted-foreground: oklch(0.5 0.045 322);
+  --accent: oklch(0.94 0.03 350);
+  --accent-foreground: oklch(0.36 0.08 330);
+  --destructive: oklch(0.58 0.16 18);
+  --border: oklch(0.9 0.02 322);
+  --input: oklch(0.93 0.018 322);
+  --ring: oklch(0.68 0.12 350);
+  --chart-1: oklch(0.62 0.12 75);
+  --chart-2: oklch(0.62 0.08 165);
+  --chart-3: oklch(0.58 0.07 245);
+  --chart-4: oklch(0.66 0.12 10);
+  --chart-5: oklch(0.72 0.04 320);
+  --radius: 1.15rem;
+  --sidebar: oklch(0.98 0.01 318);
+  --sidebar-foreground: oklch(0.32 0.07 318);
+  --sidebar-primary: oklch(0.42 0.11 328);
+  --sidebar-primary-foreground: oklch(0.98 0.01 320);
+  --sidebar-accent: oklch(0.95 0.02 325);
+  --sidebar-accent-foreground: oklch(0.36 0.07 322);
+  --sidebar-border: oklch(0.9 0.02 322);
+  --sidebar-ring: oklch(0.68 0.12 350);
 }
 
 @layer base {
@@ -93,14 +92,18 @@
   }
   html {
     @apply font-sans;
-    color-scheme: dark;
+    color-scheme: light;
   }
   body {
-    background-image: radial-gradient(
-      ellipse at top,
-      oklch(0.32 0.04 75 / 0.55),
-      transparent 58%
-    );
+    background-color: oklch(0.975 0.012 310);
+    background-image:
+      radial-gradient(ellipse 90% 55% at 8% -10%, oklch(0.92 0.045 305 / 0.95), transparent 62%),
+      radial-gradient(ellipse 80% 50% at 110% 110%, oklch(0.93 0.04 15 / 0.8), transparent 58%);
+    background-attachment: fixed;
+  }
+  [data-slot="card"],
+  .bg-card {
+    box-shadow: 0 16px 40px oklch(0.55 0.06 322 / 0.07);
   }
 }
 
@@ -120,7 +123,7 @@ dialog.sheet {
 }
 
 dialog.sheet::backdrop {
-  background: oklch(0.1 0.02 60 / 75%);
+  background: oklch(0.4 0.06 322 / 28%);
 }
 
 input[type="range"].score {
@@ -140,7 +143,7 @@ input[type="range"].score:focus-visible {
 input[type="range"].score::-webkit-slider-runnable-track {
   height: 0.45rem;
   border-radius: 999px;
-  background: var(--muted);
+  background: oklch(0.9 0.02 322);
 }
 
 input[type="range"].score::-webkit-slider-thumb {
@@ -150,13 +153,14 @@ input[type="range"].score::-webkit-slider-thumb {
   margin-top: -0.62rem;
   border-radius: 999px;
   background: var(--primary);
+  box-shadow: 0 4px 12px oklch(0.42 0.11 328 / 0.28);
 }
 
 input[type="range"].score::-moz-range-track {
   height: 0.45rem;
   border: 0;
   border-radius: 999px;
-  background: var(--muted);
+  background: oklch(0.9 0.02 322);
 }
 
 input[type="range"].score::-moz-range-thumb {
@@ -165,4 +169,13 @@ input[type="range"].score::-moz-range-thumb {
   border: 0;
   border-radius: 999px;
   background: var(--primary);
+  box-shadow: 0 4px 12px oklch(0.42 0.11 328 / 0.28);
+}
+
+input[type="range"].score.power::-webkit-slider-runnable-track {
+  background: linear-gradient(90deg, #e8923a, #e15d5d);
+}
+
+input[type="range"].score.power::-moz-range-track {
+  background: linear-gradient(90deg, #e8923a, #e15d5d);
 }

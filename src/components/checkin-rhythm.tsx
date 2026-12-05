@@ -58,9 +58,9 @@ function TimeField({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="relative flex min-w-0 flex-col gap-1.5 text-sm text-muted-foreground">
-      {label}
-      <span className="pointer-events-none flex h-12 items-center rounded-lg border border-input bg-muted/70 px-3.5 text-base font-medium text-foreground">
+    <label className="relative flex min-w-0 flex-col gap-1.5">
+      <span className="text-base font-semibold tracking-tight text-foreground">{label}</span>
+      <span className="pointer-events-none flex h-12 items-center rounded-lg border border-input bg-muted/70 px-3.5 text-base tabular-nums text-foreground">
         {value || "––:––"}
       </span>
       <input

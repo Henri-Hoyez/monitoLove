@@ -18,8 +18,10 @@ import {
   saveActivityMinutes,
 } from "@/lib/journal-actions";
 
+const itemTitleClass = "text-base font-semibold tracking-tight text-foreground";
+
 const selectClassName =
-  "h-12 w-full rounded-lg border border-input bg-card px-3.5 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
+  "h-11 w-fit max-w-full rounded-lg border border-foreground/10 bg-muted/40 px-2.5 text-sm text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
 export function ActivitiesPanel({ activities }: { activities: TodayActivity[] }) {
   const [state, action, pending] = useActionState(addActivity, null);
@@ -45,26 +47,6 @@ export function ActivitiesPanel({ activities }: { activities: TodayActivity[] })
         </ul>
       )}
       <form ref={formRef} action={action} className="space-y-3">
-        <fieldset className="space-y-2">
-          <legend className="text-sm text-muted-foreground">Famille</legend>
-          <div className="grid grid-cols-3 gap-2">
-            {ACTIVITY_CATEGORIES.map((category) => (
-              <label
-                key={category}
-                className="flex min-h-12 cursor-pointer items-center justify-center rounded-lg border border-input px-2 text-center text-sm leading-tight has-[:checked]:border-transparent has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50"
-              >
-                <input
-                  type="radio"
-                  name="category"
-                  value={category}
-                  required
-                  className="sr-only"
-                />
-                {ACTIVITY_CATEGORY_LABELS[category]}
-              </label>
-            ))}
-          </div>
-        </fieldset>
         <div className="space-y-2">
           <div className="flex items-start gap-2">
             <Input
@@ -87,6 +69,26 @@ export function ActivitiesPanel({ activities }: { activities: TodayActivity[] })
           </div>
           {state?.error ? <p className="text-sm">{state.error}</p> : null}
         </div>
+        <fieldset className="space-y-2">
+          <legend className="text-sm text-muted-foreground">Famille</legend>
+          <div className="grid grid-cols-3 gap-2">
+            {ACTIVITY_CATEGORIES.map((category) => (
+              <label
+                key={category}
+                className="flex min-h-12 cursor-pointer items-center justify-center rounded-lg border border-input px-2 text-center text-sm leading-tight text-muted-foreground has-[:checked]:border-transparent has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50"
+              >
+                <input
+                  type="radio"
+                  name="category"
+                  value={category}
+                  required
+                  className="sr-only"
+                />
+                {ACTIVITY_CATEGORY_LABELS[category]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
       </form>
     </div>
   );
@@ -106,7 +108,7 @@ function ActivityRow({ activity }: { activity: TodayActivity }) {
   return (
     <li className="space-y-2">
       <div className="flex items-center gap-2">
-        <span className="min-w-0 flex-1 truncate font-medium" title={activity.name}>
+        <span className={`min-w-0 flex-1 truncate ${itemTitleClass}`} title={activity.name}>
           {activity.name}
         </span>
         <label className="flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground">

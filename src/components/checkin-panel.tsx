@@ -5,6 +5,8 @@ import { saveCheckinChoice, saveCheckinScore, saveCheckinTally } from "@/lib/che
 import { stepCheckinCount, type CheckinItem } from "@/lib/checkin";
 import { Button } from "@/components/ui/button";
 
+const itemTitleClass = "text-base font-semibold tracking-tight text-foreground";
+
 export function CheckinPanel({ items }: { items: CheckinItem[] }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -102,8 +104,8 @@ function ScoreSlider({
 
   return (
     <label className="flex flex-col gap-2">
-      <span className="flex items-baseline justify-between gap-3 text-sm">
-        <span>{label}</span>
+      <span className="flex items-baseline justify-between gap-3">
+        <span className={itemTitleClass}>{label}</span>
         <span className="text-base font-semibold tabular-nums">{value ?? "—"}</span>
       </span>
       <input
@@ -167,7 +169,7 @@ function CountStepper({
 
   return (
     <div className="space-y-2">
-      <p className="text-sm">{label}</p>
+      <p className={itemTitleClass}>{label}</p>
       <div className="grid grid-cols-[4.5rem_1fr_4.5rem] items-center gap-2">
         <Button
           type="button"
@@ -216,7 +218,7 @@ function YesNo({
 
   return (
     <div className="space-y-2">
-      <p className="text-sm">{label}</p>
+      <p className={itemTitleClass}>{label}</p>
       <div className="grid grid-cols-2 gap-2">
         <Button
           type="button"

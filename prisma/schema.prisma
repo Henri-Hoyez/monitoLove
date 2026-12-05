@@ -87,6 +87,10 @@ model Activity {
   nameKey   String
   /// Famille conservée pour les règles à venir.
   category  ActivityCategory
+  /// Activité retenue comme bloc du calendrier.
+  framed    Boolean         @default(false)
+  /// Plafond du jour, en minutes, pour une activité qui coûte.
+  calendarMaxMinutes Int?
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
   entries   ActivityEntry[]

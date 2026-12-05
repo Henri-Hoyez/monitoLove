@@ -202,13 +202,15 @@ function LevelTick({
   y = 0,
   payload,
 }: {
-  x?: number;
-  y?: number;
+  x?: number | string;
+  y?: number | string;
   payload?: { value?: number };
 }) {
   const value = payload?.value ?? "";
+  const left = Number(x) + 6;
+  const top = Number(y);
   return (
-    <text x={x + 6} y={value === 0 ? y - 6 : y} dy={4} fill={LEVEL} fontSize={11} textAnchor="start">
+    <text x={left} y={value === 0 ? top - 6 : top} dy={4} fill={LEVEL} fontSize={11} textAnchor="start">
       {value}
     </text>
   );

@@ -101,7 +101,7 @@ export async function listEnergySettings(userId: string): Promise<EnergySetting[
     prisma.activity.findMany({
       where: { userId },
       orderBy: { name: "asc" },
-      select: { id: true, name: true },
+      select: { id: true, name: true, category: true, framed: true, calendarMaxMinutes: true },
     }),
   ]);
   const points = new Map(weights.map((row) => [`${row.source}:${row.sourceKey}`, row.points]));
@@ -116,6 +116,7 @@ export async function listEnergySettings(userId: string): Promise<EnergySetting[
       hint: energyHint(kindForCheckin(metric.kind)),
       points: stored,
       group: "Check-in",
+      calendar: null,
     });
   }
   for (const event of EVENT_ROWS) {
@@ -127,6 +128,7 @@ export async function listEnergySettings(userId: string): Promise<EnergySetting[
       hint: energyHint("event"),
       points: stored ?? event.points,
       group: "Événements",
+      calendar: null,
     });
   }
   for (const activity of activities) {
@@ -139,6 +141,11 @@ export async function listEnergySettings(userId: string): Promise<EnergySetting[
       hint: energyHint("hours"),
       points: stored,
       group: "Activités",
+      calendar: {
+        category: activity.category,
+        framed: activity.framed,
+        maxMinutes: activity.calendarMaxMinutes,
+      },
     });
   }
   return settings;

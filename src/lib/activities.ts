@@ -103,7 +103,11 @@ export async function setActivityCategory(userId: string, activityId: string, ra
   if (!isActivityCategory(rawCategory)) return { error: "Cette famille n'existe pas." };
   const updated = await getPrisma().activity.updateMany({
     where: { id: activityId, userId },
-    data: { category: rawCategory },
+    data: {
+      category: rawCategory,
+      ...(rawCategory !== "COST" ? { calendarMaxMinutes: null } : {}),
+      ...(rawCategory === "SUPPORT" ? { framed: false } : {}),
+    },
   });
   if (updated.count === 0) return { error: "Cette activité n'est plus dans la liste." };
   return { ok: true as const };

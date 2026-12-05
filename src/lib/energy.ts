@@ -8,6 +8,12 @@ export type EnergyKind = "scale" | "boolean" | "counter" | "event" | "hours";
 
 export type EnergySourceName = "CHECKIN" | "IDEATION" | "MOMENT" | "ACTIVITY";
 
+export type ActivityCalendarSetting = {
+  category: ActivityCategory;
+  framed: boolean;
+  maxMinutes: number | null;
+};
+
 export type EnergySetting = {
   source: EnergySourceName;
   sourceKey: string;
@@ -15,6 +21,7 @@ export type EnergySetting = {
   hint: string;
   points: number;
   group: "Check-in" | "Événements" | "Activités";
+  calendar: ActivityCalendarSetting | null;
 };
 
 export type EnergyFactor = {

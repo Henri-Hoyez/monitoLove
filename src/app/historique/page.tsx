@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
+import { EventEdit } from "@/components/event-dialog";
 import { HistoryCharts } from "@/components/history-charts";
 import { LandmarkCharts } from "@/components/landmark-charts";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -112,12 +113,25 @@ async function HistoryPanel({
                       </p>
                     ) : null}
                   </div>
-                  <form action={removeEvent}>
-                    <input type="hidden" name="id" value={event.id} />
-                    <Button type="submit" variant="ghost" size="sm">
-                      Retirer
-                    </Button>
-                  </form>
+                  <div className="flex shrink-0 items-start gap-1">
+                    {event.type === "SUICIDAL_IDEATION" || event.type === "IMPORTANT_MOMENT" ? (
+                      <EventEdit
+                        id={event.id}
+                        type={event.type}
+                        title={event.label}
+                        timeZone={user.timezone}
+                        when={event.when}
+                        context={event.context}
+                        intensity={event.intensity}
+                      />
+                    ) : null}
+                    <form action={removeEvent}>
+                      <input type="hidden" name="id" value={event.id} />
+                      <Button type="submit" variant="ghost" size="sm">
+                        Retirer
+                      </Button>
+                    </form>
+                  </div>
                 </div>
               </li>
             ))}

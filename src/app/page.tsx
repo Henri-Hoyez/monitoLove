@@ -6,13 +6,13 @@ import { AppShell } from "@/components/app-shell";
 import { CheckinPanel } from "@/components/checkin-panel";
 import { CheckinRhythm } from "@/components/checkin-rhythm";
 import { EnergyCard } from "@/components/energy-card";
-import { EventDialog } from "@/components/event-dialog";
+import { EventDialog, EventEdit } from "@/components/event-dialog";
 import { Button } from "@/components/ui/button";
 import { listTodayActivities } from "@/lib/activities";
 import { listTodayCheckin } from "@/lib/checkin-data";
 import { nightBounds } from "@/lib/checkin-rhythm";
 import { getCurrentUser } from "@/lib/auth";
-import { addCivilDays, civilDate, clockValue, formatCivilDate, formatClock, formatLongDate, zonedLocalToDate } from "@/lib/civil-time";
+import { addCivilDays, civilDate, clockValue, dateTimeLocalValue, formatCivilDate, formatClock, formatLongDate, zonedLocalToDate } from "@/lib/civil-time";
 import { ProposalSection } from "@/components/proposal-section";
 import { removeEvent } from "@/lib/journal-actions";
 import { calendarLink } from "@/lib/calendar-config";
@@ -195,12 +195,25 @@ async function HomePanel() {
                       </p>
                     ) : null}
                   </div>
-                  <form action={removeEvent}>
-                    <input type="hidden" name="id" value={event.id} />
-                    <Button type="submit" variant="ghost" size="touch" className="w-12 shrink-0 px-0" aria-label="Retirer">
-                      <X className="size-5" />
-                    </Button>
-                  </form>
+                  <div className="flex shrink-0 items-start gap-1">
+                    {event.type === "SUICIDAL_IDEATION" || event.type === "IMPORTANT_MOMENT" ? (
+                      <EventEdit
+                        id={event.id}
+                        type={event.type}
+                        title={EVENT_LABELS[event.type]}
+                        timeZone={user.timezone}
+                        when={dateTimeLocalValue(user.timezone, event.occurredAt)}
+                        context={event.context}
+                        intensity={event.intensity}
+                      />
+                    ) : null}
+                    <form action={removeEvent}>
+                      <input type="hidden" name="id" value={event.id} />
+                      <Button type="submit" variant="ghost" size="touch" className="w-12 shrink-0 px-0" aria-label="Retirer">
+                        <X className="size-5" />
+                      </Button>
+                    </form>
+                  </div>
                 </div>
               </li>
             ))}

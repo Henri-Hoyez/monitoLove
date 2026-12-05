@@ -12,7 +12,7 @@ import {
   setActivityCategory,
   writeActivityMinutes,
 } from "@/lib/activities";
-import { recordDailyPatch, recordEvent, removeOwnedEvent } from "@/lib/journal";
+import { recordDailyPatch, recordEvent, removeOwnedEvent, updateOwnedEvent } from "@/lib/journal";
 import { getPrisma } from "@/lib/prisma";
 
 const EVENT_TYPES = [
@@ -28,18 +28,14 @@ function refreshJournal() {
   revalidatePath("/historique");
 }
 
-export async function saveEvent(
+function readEventFields(
   type: string,
-  _state: ActionState | null,
   formData: FormData,
-): Promise<ActionState> {
-  if (!EVENT_TYPES.includes(type as (typeof EVENT_TYPES)[number])) {
-    return { error: "Type d'événement inconnu." };
-  }
-  const user = await getCurrentUser();
+  timeZone: string,
+): { occurredAt: Date; context: string | null; intensity: number | null } | { error: string } {
   let occurredAt: Date;
   try {
-    occurredAt = zonedLocalToDate(String(formData.get("occurredAt") ?? ""), user.timezone);
+    occurredAt = zonedLocalToDate(String(formData.get("occurredAt") ?? ""), timeZone);
   } catch {
     return { error: "L'heure est illisible." };
   }
@@ -53,13 +49,53 @@ export async function saveEvent(
     }
     intensity = raw;
   }
+  return { occurredAt, context: contextRaw.trim() || null, intensity };
+}
+
+export async function saveEvent(
+  type: string,
+  _state: ActionState | null,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!EVENT_TYPES.includes(type as (typeof EVENT_TYPES)[number])) {
+    return { error: "Type d'événement inconnu." };
+  }
+  const user = await getCurrentUser();
+  const fields = readEventFields(type, formData, user.timezone);
+  if ("error" in fields) return { error: fields.error };
   await recordEvent({
     userId: user.id,
     type: type as TimestampedEventType,
-    occurredAt,
-    context: contextRaw.trim() || null,
-    intensity,
+    occurredAt: fields.occurredAt,
+    context: fields.context,
+    intensity: fields.intensity,
   });
+  refreshJournal();
+  return { ok: true };
+}
+
+export async function updateEvent(
+  id: string,
+  _state: ActionState | null,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!id || id.length > 80) return { error: "Cet événement n'est plus dans la liste." };
+  const user = await getCurrentUser();
+  const existing = await getPrisma().timestampedEvent.findFirst({
+    where: { id, userId: user.id },
+    select: { type: true },
+  });
+  if (!existing) return { error: "Cet événement n'est plus dans la liste." };
+  const fields = readEventFields(existing.type, formData, user.timezone);
+  if ("error" in fields) return { error: fields.error };
+  const updated = await updateOwnedEvent({
+    userId: user.id,
+    id,
+    occurredAt: fields.occurredAt,
+    context: fields.context,
+    intensity: fields.intensity,
+  });
+  if (!updated) return { error: "Cet événement n'est plus dans la liste." };
   refreshJournal();
   return { ok: true };
 }

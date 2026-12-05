@@ -7,11 +7,13 @@ export function QuickDialog({
   label,
   title,
   hint,
+  appearance = "block",
   children,
 }: {
   label: string;
   title: string;
   hint?: string;
+  appearance?: "block" | "text";
   children: (tools: { formKey: number; close: () => void }) => ReactNode;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -40,9 +42,13 @@ export function QuickDialog({
     <>
       <Button
         type="button"
-        variant="outline"
+        variant={appearance === "text" ? "ghost" : "outline"}
         size="touch"
-        className="h-auto min-h-16 w-full whitespace-normal px-3 text-center leading-snug"
+        className={
+          appearance === "text"
+            ? "h-12 px-3"
+            : "h-auto min-h-16 w-full whitespace-normal px-3 text-center leading-snug"
+        }
         onClick={show}
       >
         {label}

@@ -5,10 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { QuickDialog } from "@/components/quick-dialog";
 import { dateTimeLocalValue } from "@/lib/civil-time";
-import { saveEvent } from "@/lib/journal-actions";
+import { saveEvent, updateEvent } from "@/lib/journal-actions";
 
 const fieldClass =
   "min-h-24 w-full rounded-lg border border-input bg-card px-3.5 py-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
+
+const POWER_HINT = "L'heure est déjà remplie. La puissance va de 1 à 10, 10 étant la plus forte.";
 
 export function EventDialog({
   type,
@@ -22,13 +24,46 @@ export function EventDialog({
   timeZone: string;
 }) {
   return (
-    <QuickDialog
-      label={label}
-      title={title}
-      hint="L'heure est déjà remplie. La puissance va de 1 à 10, 10 étant la plus forte."
-    >
+    <QuickDialog label={label} title={title} hint={POWER_HINT}>
       {({ formKey, close }) => (
         <EventForm key={formKey} type={type} timeZone={timeZone} close={close} />
+      )}
+    </QuickDialog>
+  );
+}
+
+export function EventEdit({
+  id,
+  type,
+  title,
+  timeZone,
+  when,
+  context,
+  intensity,
+}: {
+  id: string;
+  type: "SUICIDAL_IDEATION" | "IMPORTANT_MOMENT";
+  title: string;
+  timeZone: string;
+  when: string;
+  context: string | null;
+  intensity: number | null;
+}) {
+  return (
+    <QuickDialog
+      label="Modifier"
+      title={title}
+      hint="Vous pouvez préciser l'heure, la puissance et le contexte."
+      appearance="text"
+    >
+      {({ formKey, close }) => (
+        <EventForm
+          key={formKey}
+          type={type}
+          timeZone={timeZone}
+          close={close}
+          event={{ id, when, context, intensity }}
+        />
       )}
     </QuickDialog>
   );
@@ -38,14 +73,25 @@ function EventForm({
   type,
   timeZone,
   close,
+  event,
 }: {
   type: "SUICIDAL_IDEATION" | "IMPORTANT_MOMENT";
   timeZone: string;
   close: () => void;
+  event?: {
+    id: string;
+    when: string;
+    context: string | null;
+    intensity: number | null;
+  };
 }) {
-  const [state, action, pending] = useActionState(saveEvent.bind(null, type), null);
-  const [when, setWhen] = useState(() => dateTimeLocalValue(timeZone));
-  const [power, setPower] = useState<number | null>(null);
+  const [state, action, pending] = useActionState(
+    event ? updateEvent.bind(null, event.id) : saveEvent.bind(null, type),
+    null,
+  );
+  const [when, setWhen] = useState(() => event?.when ?? dateTimeLocalValue(timeZone));
+  const [power, setPower] = useState<number | null>(event?.intensity ?? null);
+  const [context, setContext] = useState(() => event?.context ?? "");
 
   useEffect(() => {
     if (state?.ok) close();
@@ -82,7 +128,14 @@ function EventForm({
       </label>
       <label className="flex flex-col gap-2 text-sm">
         Contexte, si vous voulez
-        <textarea name="context" maxLength={2000} rows={3} className={fieldClass} />
+        <textarea
+          name="context"
+          maxLength={2000}
+          rows={3}
+          value={context}
+          onChange={(event) => setContext(event.target.value)}
+          className={fieldClass}
+        />
       </label>
       {state?.error ? <p className="text-sm">{state.error}</p> : null}
       <div className="flex gap-2">

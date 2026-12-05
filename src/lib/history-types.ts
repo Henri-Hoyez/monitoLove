@@ -45,6 +45,7 @@ export type HistoryEvent = {
   label: string;
   date: string;
   time: string;
+  when: string;
   context: string | null;
   intensity: number | null;
 };

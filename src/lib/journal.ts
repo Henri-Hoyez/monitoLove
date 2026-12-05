@@ -114,6 +114,24 @@ export async function removeOwnedEvent(userId: string, id: string): Promise<void
   await getPrisma().timestampedEvent.deleteMany({ where: { id, userId } });
 }
 
+export async function updateOwnedEvent(input: {
+  userId: string;
+  id: string;
+  occurredAt: Date;
+  context: string | null;
+  intensity: number | null;
+}): Promise<boolean> {
+  const updated = await getPrisma().timestampedEvent.updateMany({
+    where: { id: input.id, userId: input.userId },
+    data: {
+      occurredAt: input.occurredAt,
+      context: input.context,
+      intensity: input.intensity,
+    },
+  });
+  return updated.count > 0;
+}
+
 export type MetricResult =
   | { ok: true; date?: string; eventId?: string }
   | { ok: false; error: string };

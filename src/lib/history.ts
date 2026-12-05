@@ -2,6 +2,7 @@ import "server-only";
 import {
   addCivilDays,
   civilDate,
+  dateTimeLocalValue,
   formatCivilDate,
   formatClock,
   recentCivilDates,
@@ -127,6 +128,7 @@ export async function loadHistory(
       label: EVENT_LABELS[event.type],
       date: formatCivilDate(civilDate(timeZone, event.occurredAt), timeZone),
       time: formatClock(event.occurredAt, timeZone),
+      when: dateTimeLocalValue(timeZone, event.occurredAt),
       context: event.context,
       intensity: event.intensity,
     })),

@@ -5,6 +5,7 @@ import { ApiKeyForm } from "@/components/api-key-form";
 import { AppShell } from "@/components/app-shell";
 import { CalendarSettings } from "@/components/calendar-settings";
 import { CheckinSettings } from "@/components/checkin-settings";
+import { EnergySettings } from "@/components/energy-settings";
 import { NotificationSettings } from "@/components/notification-settings";
 import { ShortcutSettings } from "@/components/shortcut-settings";
 import { TimezoneForm } from "@/components/timezone-form";
@@ -12,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { logout } from "@/lib/auth-actions";
 import { getCurrentUser } from "@/lib/auth";
 import { listCheckinSettings } from "@/lib/checkin-data";
+import { listEnergySettings } from "@/lib/energy-data";
 import { readShortcutKey } from "@/lib/shortcut-auth";
 import { getPrisma } from "@/lib/prisma";
 import { pushConfigured } from "@/lib/push";
@@ -75,6 +77,13 @@ async function SettingsPanel() {
           Check-in
         </h2>
         <CheckinSettings metrics={await listCheckinSettings(user.id)} />
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+          Niveau d&apos;énergie
+        </h2>
+        <EnergySettings rows={await listEnergySettings(user.id)} />
       </section>
 
       <section className="space-y-3">

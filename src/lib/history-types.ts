@@ -31,6 +31,9 @@ export type HistoryPoint = {
   ideationPeak: number | null;
   momentCount: number;
   momentPeak: number | null;
+  capacity: number | null;
+  capacityToday: number | null;
+  capacityYesterday: number | null;
   wake: string | null;
   sleepTime: string | null;
   notes: string | null;

@@ -11,6 +11,7 @@ import type { ActivityCategory } from "@/lib/activity-types";
 import type { HistoryActivity, HistorySnapshot, WindowDays } from "@/lib/history-types";
 import { EVENT_LABELS } from "@/lib/journal";
 import { answersByDate } from "@/lib/checkin-data";
+import { loadEnergyReadings } from "@/lib/energy-data";
 import { getPrisma } from "@/lib/prisma";
 
 export type { HistoryEvent, HistoryPoint, HistorySnapshot, WindowDays } from "@/lib/history-types";
@@ -51,7 +52,7 @@ export async function loadHistory(
   const rangeEnd = new Date(zonedLocalToDate(`${to}T23:59`, timeZone).getTime() + 59_999);
 
   const prisma = getPrisma();
-  const [logs, events, entries, answers] = await Promise.all([
+  const [logs, events, entries, answers, energy] = await Promise.all([
     prisma.dailyLog.findMany({
       where: { userId, date: { gte: from, lte: to } },
     }),
@@ -64,6 +65,7 @@ export async function loadHistory(
       include: { activity: { select: { name: true, nameKey: true, category: true } } },
     }),
     answersByDate(userId, from, to),
+    loadEnergyReadings(userId, timeZone, dates),
   ]);
 
   const byDate = new Map(logs.map((log) => [log.date, log]));
@@ -105,6 +107,9 @@ export async function loadHistory(
       ideationPeak: ideationByDate.get(date)?.peak ?? null,
       momentCount: momentByDate.get(date)?.count ?? 0,
       momentPeak: momentByDate.get(date)?.peak ?? null,
+      capacity: energy.get(date)?.level ?? null,
+      capacityToday: energy.get(date)?.today ?? null,
+      capacityYesterday: energy.get(date)?.yesterday ?? null,
       wake: log?.wakeTime ? formatClock(log.wakeTime, timeZone) : null,
       sleepTime: log?.sleepTime ? formatClock(log.sleepTime, timeZone) : null,
       notes: log?.notes ?? null,

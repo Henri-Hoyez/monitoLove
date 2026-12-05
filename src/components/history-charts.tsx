@@ -20,6 +20,7 @@ const series = [
 
 const IDEATION = "#E15D5D";
 const MOMENT = "#7A4E86";
+const LEVEL = "#7A3E6D";
 
 type ChartPoint = HistoryPoint & { ideationMark: number | null; momentMark: number | null };
 
@@ -29,7 +30,7 @@ export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
     ideationMark: point.ideationPeak,
     momentMark: point.momentPeak,
   }));
-  const listed = data.filter(
+  const hasNotes = data.some(
     (point) =>
       point.energy != null ||
       point.mental != null ||
@@ -38,25 +39,38 @@ export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
       point.ideationCount > 0 ||
       point.momentCount > 0,
   );
+  const listed = hasNotes ? data.filter((point) => point.capacity != null || hasDayNotes(point)) : [];
 
   return (
     <div className="space-y-4">
       <div className="h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 18, right: 8, left: 0, bottom: 0 }}>
+          <LineChart data={data} margin={{ top: 18, right: 4, left: 0, bottom: 0 }}>
             <CartesianGrid stroke="oklch(0.78 0.03 322 / 55%)" vertical={false} />
             <XAxis
               dataKey="label"
+              padding={{ left: 8, right: 16 }}
               tick={{ fill: "currentColor", fontSize: 11 }}
               interval="preserveStartEnd"
               tickLine={false}
               axisLine={false}
             />
             <YAxis
+              yAxisId="notes"
               domain={[1, 10]}
               ticks={[1, 5, 10]}
               width={28}
               tick={{ fill: "currentColor", fontSize: 11 }}
+              tickLine={false}
+              axisLine={false}
+            />
+            <YAxis
+              yAxisId="level"
+              orientation="right"
+              domain={[0, 100]}
+              ticks={[0, 50, 100]}
+              width={40}
+              tick={LevelTick}
               tickLine={false}
               axisLine={false}
             />
@@ -72,6 +86,7 @@ export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
             {series.map((item) => (
               <Line
                 key={item.key}
+                yAxisId="notes"
                 type="monotone"
                 dataKey={item.key}
                 name={item.name}
@@ -82,6 +97,17 @@ export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
               />
             ))}
             <Line
+              yAxisId="level"
+              type="monotone"
+              dataKey="capacity"
+              name="Niveau d'énergie"
+              stroke={LEVEL}
+              strokeWidth={2.5}
+              dot={{ r: 3, fill: LEVEL }}
+              connectNulls={false}
+            />
+            <Line
+              yAxisId="notes"
               dataKey="ideationMark"
               name="Idée suicidaire"
               stroke="transparent"
@@ -93,6 +119,7 @@ export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
               legendType="none"
             />
             <Line
+              yAxisId="notes"
               dataKey="momentMark"
               name="Moment important"
               stroke="transparent"
@@ -114,6 +141,10 @@ export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
           </li>
         ))}
         <li className="flex items-center gap-2">
+          <span className="inline-block size-2.5 rounded-full" style={{ background: LEVEL }} />
+          Niveau d&apos;énergie
+        </li>
+        <li className="flex items-center gap-2">
           <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
             <path d="M5 0 L10 10 L0 10 Z" fill={IDEATION} />
           </svg>
@@ -124,6 +155,10 @@ export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
           Moment important
         </li>
       </ul>
+      <p className="text-sm leading-6 text-muted-foreground">
+        Le niveau d&apos;énergie suit l&apos;échelle de droite, de 0 à 100. C&apos;est la moyenne entre le niveau de la
+        veille et le calcul du jour.
+      </p>
       {listed.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucune note sur cette période.</p>
       ) : (
@@ -134,6 +169,7 @@ export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
               {" · "}
               {[
                 point.energy != null ? `énergie ${point.energy}` : null,
+                point.capacity != null ? `niveau ${point.capacity}` : null,
                 point.mental != null ? `psychique ${point.mental}` : null,
                 point.physical != null ? `physique ${point.physical}` : null,
                 point.sleep != null ? `sommeil ${point.sleep}` : null,
@@ -147,6 +183,34 @@ export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
         </ul>
       )}
     </div>
+  );
+}
+
+function hasDayNotes(point: ChartPoint): boolean {
+  return (
+    point.energy != null ||
+    point.mental != null ||
+    point.physical != null ||
+    point.sleep != null ||
+    point.ideationCount > 0 ||
+    point.momentCount > 0
+  );
+}
+
+function LevelTick({
+  x = 0,
+  y = 0,
+  payload,
+}: {
+  x?: number;
+  y?: number;
+  payload?: { value?: number };
+}) {
+  const value = payload?.value ?? "";
+  return (
+    <text x={x + 6} y={value === 0 ? y - 6 : y} dy={4} fill={LEVEL} fontSize={11} textAnchor="start">
+      {value}
+    </text>
   );
 }
 
@@ -181,7 +245,11 @@ function ChartTooltip({
   if (!active || !payload?.length) return null;
   const point = payload[0]?.payload;
   const rows = payload.filter(
-    (item) => item.dataKey !== "ideationMark" && item.dataKey !== "momentMark" && item.value != null,
+    (item) =>
+      item.dataKey !== "ideationMark" &&
+      item.dataKey !== "momentMark" &&
+      item.dataKey !== "capacity" &&
+      item.value != null,
   );
   return (
     <div className="space-y-1 rounded-xl bg-card px-3 py-2 text-sm text-card-foreground ring-1 ring-foreground/10">
@@ -191,6 +259,14 @@ function ChartTooltip({
           {String(item.name)} : {String(item.value)}
         </p>
       ))}
+      {point?.capacity != null ? (
+        <p style={{ color: LEVEL }}>
+          Niveau d&apos;énergie : {point.capacity}
+          {point.capacityYesterday != null
+            ? `, moyenne de ${point.capacityYesterday} et ${point.capacityToday}`
+            : ""}
+        </p>
+      ) : null}
       {point && point.ideationCount > 0 ? (
         <p style={{ color: IDEATION }}>{ideationSummary(point.ideationCount, point.ideationPeak)}</p>
       ) : null}

@@ -5,6 +5,7 @@ import { ActivitiesPanel } from "@/components/activities-panel";
 import { AppShell } from "@/components/app-shell";
 import { CheckinPanel } from "@/components/checkin-panel";
 import { CheckinRhythm } from "@/components/checkin-rhythm";
+import { EnergyCard } from "@/components/energy-card";
 import { EventDialog } from "@/components/event-dialog";
 import { Button } from "@/components/ui/button";
 import { listTodayActivities } from "@/lib/activities";
@@ -15,6 +16,7 @@ import { addCivilDays, civilDate, clockValue, formatCivilDate, formatClock, form
 import { ProposalSection } from "@/components/proposal-section";
 import { removeEvent } from "@/lib/journal-actions";
 import { calendarLink } from "@/lib/calendar-config";
+import { loadTodayEnergy } from "@/lib/energy-data";
 import { eventPower } from "@/lib/history-types";
 import { EVENT_LABELS } from "@/lib/journal";
 import { formatStoredLine, readStoredEvents } from "@/lib/planner";
@@ -108,6 +110,8 @@ async function HomePanel() {
           {capitalizeFirst(formatLongDate(user.timezone))}
         </h1>
       </header>
+
+      <EnergyCard {...await loadTodayEnergy(user.id, user.timezone, today)} />
 
       <section className="space-y-3">
         <h2 className="text-sm font-medium tracking-wide text-muted-foreground uppercase">

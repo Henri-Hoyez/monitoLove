@@ -46,7 +46,7 @@ export async function saveEvent(
   const contextRaw = String(formData.get("context") ?? "");
   if (contextRaw.length > 2000) return { error: "Le contexte est trop long." };
   let intensity: number | null = null;
-  if (type === "SUICIDAL_IDEATION") {
+  if (type === "SUICIDAL_IDEATION" || type === "IMPORTANT_MOMENT") {
     const raw = Number(formData.get("intensity"));
     if (!Number.isInteger(raw) || raw < 1 || raw > 10) {
       return { error: "La puissance va de 1 à 10." };

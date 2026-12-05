@@ -25,11 +25,7 @@ export function EventDialog({
     <QuickDialog
       label={label}
       title={title}
-      hint={
-        type === "SUICIDAL_IDEATION"
-          ? "L'heure est déjà remplie. La puissance va de 1 à 10, 10 étant la plus forte."
-          : "L'heure est déjà remplie. Le contexte est facultatif."
-      }
+      hint="L'heure est déjà remplie. La puissance va de 1 à 10, 10 étant la plus forte."
     >
       {({ formKey, close }) => (
         <EventForm key={formKey} type={type} timeZone={timeZone} close={close} />
@@ -67,25 +63,23 @@ function EventForm({
           onChange={(event) => setWhen(event.target.value)}
         />
       </label>
-      {type === "SUICIDAL_IDEATION" ? (
-        <label className="flex flex-col gap-2 text-sm">
-          <span className="flex items-baseline justify-between gap-3">
-            <span>Puissance</span>
-            <span className="text-base font-semibold tabular-nums">{power ?? "—"}</span>
-          </span>
-          <input
-            className="score power"
-            type="range"
-            min={1}
-            max={10}
-            step={1}
-            value={power ?? 5}
-            aria-valuetext={power == null ? "non choisie" : String(power)}
-            onChange={(event) => setPower(Number(event.target.value))}
-          />
-          <input type="hidden" name="intensity" value={power ?? ""} />
-        </label>
-      ) : null}
+      <label className="flex flex-col gap-2 text-sm">
+        <span className="flex items-baseline justify-between gap-3">
+          <span>Puissance</span>
+          <span className="text-base font-semibold tabular-nums">{power ?? "—"}</span>
+        </span>
+        <input
+          className="score power"
+          type="range"
+          min={1}
+          max={10}
+          step={1}
+          value={power ?? 5}
+          aria-valuetext={power == null ? "non choisie" : String(power)}
+          onChange={(event) => setPower(Number(event.target.value))}
+        />
+        <input type="hidden" name="intensity" value={power ?? ""} />
+      </label>
       <label className="flex flex-col gap-2 text-sm">
         Contexte, si vous voulez
         <textarea name="context" maxLength={2000} rows={3} className={fieldClass} />

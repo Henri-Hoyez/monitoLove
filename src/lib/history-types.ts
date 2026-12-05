@@ -29,6 +29,8 @@ export type HistoryPoint = {
   answers: HistoryAnswer[];
   ideationCount: number;
   ideationPeak: number | null;
+  momentCount: number;
+  momentPeak: number | null;
   wake: string | null;
   sleepTime: string | null;
   notes: string | null;
@@ -47,6 +49,17 @@ export type HistoryEvent = {
 export function ideationSummary(count: number, peak: number | null): string {
   const noun = count > 1 ? `${count} idées suicidaires` : "idée suicidaire";
   return peak == null ? noun : `${noun}, puissance ${peak}`;
+}
+
+export function momentSummary(count: number, peak: number | null): string {
+  const noun = count > 1 ? `${count} moments importants` : "moment important";
+  return peak == null ? noun : `${noun}, puissance ${peak}`;
+}
+
+export function eventPower(type: string, intensity: number | null): string {
+  if (intensity == null) return "";
+  if (type !== "SUICIDAL_IDEATION" && type !== "IMPORTANT_MOMENT") return "";
+  return ` · puissance ${intensity}`;
 }
 
 export type HistorySnapshot = {

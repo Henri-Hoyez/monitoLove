@@ -73,6 +73,15 @@ export function listDailyMetrics(points: HistoryPoint[]): DailyMetric[] {
       detail: "puissance",
     });
   }
+  if (points.some((point) => point.momentCount > 0)) {
+    metrics.push({
+      id: "event:moment",
+      name: "Moment important",
+      group: "Événements",
+      unit: "note",
+      detail: "puissance",
+    });
+  }
   return metrics;
 }
 
@@ -106,6 +115,7 @@ export function metricValue(point: HistoryPoint, id: string): number | null {
     return answer ? landmarkNumber(answer.value) : null;
   }
   if (id === "event:ideation") return point.ideationPeak;
+  if (id === "event:moment") return point.momentPeak;
   return null;
 }
 

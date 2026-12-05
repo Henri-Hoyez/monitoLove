@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ideationSummary, type HistoryPoint } from "@/lib/history-types";
+import { ideationSummary, momentSummary, type HistoryPoint } from "@/lib/history-types";
 
 const series = [
   { key: "energy", name: "Énergie", color: "#C4922E" },
@@ -19,13 +19,15 @@ const series = [
 ] as const;
 
 const IDEATION = "#E15D5D";
+const MOMENT = "#7A4E86";
 
-type ChartPoint = HistoryPoint & { ideationMark: number | null };
+type ChartPoint = HistoryPoint & { ideationMark: number | null; momentMark: number | null };
 
 export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
   const data: ChartPoint[] = points.map((point) => ({
     ...point,
     ideationMark: point.ideationPeak,
+    momentMark: point.momentPeak,
   }));
   const listed = data.filter(
     (point) =>
@@ -33,7 +35,8 @@ export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
       point.mental != null ||
       point.physical != null ||
       point.sleep != null ||
-      point.ideationCount > 0,
+      point.ideationCount > 0 ||
+      point.momentCount > 0,
   );
 
   return (
@@ -89,6 +92,17 @@ export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
               isAnimationActive={false}
               legendType="none"
             />
+            <Line
+              dataKey="momentMark"
+              name="Moment important"
+              stroke="transparent"
+              strokeWidth={0}
+              connectNulls={false}
+              dot={MomentDot}
+              activeDot={MomentDot}
+              isAnimationActive={false}
+              legendType="none"
+            />
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -105,6 +119,10 @@ export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
           </svg>
           Idée suicidaire
         </li>
+        <li className="flex items-center gap-2">
+          <span className="inline-block size-2.5 rounded-full" style={{ background: MOMENT }} />
+          Moment important
+        </li>
       </ul>
       {listed.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucune note sur cette période.</p>
@@ -120,6 +138,7 @@ export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
                 point.physical != null ? `physique ${point.physical}` : null,
                 point.sleep != null ? `sommeil ${point.sleep}` : null,
                 point.ideationCount > 0 ? ideationSummary(point.ideationCount, point.ideationPeak) : null,
+                point.momentCount > 0 ? momentSummary(point.momentCount, point.momentPeak) : null,
               ]
                 .filter(Boolean)
                 .join(", ")}
@@ -144,6 +163,12 @@ function IdeationDot(props: { cx?: number; cy?: number; payload?: ChartPoint }) 
   );
 }
 
+function MomentDot(props: { cx?: number; cy?: number; payload?: ChartPoint }) {
+  const { cx, cy, payload } = props;
+  if (payload?.momentPeak == null || cx == null || cy == null) return <g />;
+  return <circle cx={cx} cy={cy} r={5} fill={MOMENT} />;
+}
+
 function ChartTooltip({
   active,
   payload,
@@ -155,7 +180,9 @@ function ChartTooltip({
 }) {
   if (!active || !payload?.length) return null;
   const point = payload[0]?.payload;
-  const rows = payload.filter((item) => item.dataKey !== "ideationMark" && item.value != null);
+  const rows = payload.filter(
+    (item) => item.dataKey !== "ideationMark" && item.dataKey !== "momentMark" && item.value != null,
+  );
   return (
     <div className="space-y-1 rounded-xl bg-card px-3 py-2 text-sm text-card-foreground ring-1 ring-foreground/10">
       <p className="font-medium">{label}</p>
@@ -166,6 +193,9 @@ function ChartTooltip({
       ))}
       {point && point.ideationCount > 0 ? (
         <p style={{ color: IDEATION }}>{ideationSummary(point.ideationCount, point.ideationPeak)}</p>
+      ) : null}
+      {point && point.momentCount > 0 ? (
+        <p style={{ color: MOMENT }}>{momentSummary(point.momentCount, point.momentPeak)}</p>
       ) : null}
     </div>
   );

@@ -19,6 +19,25 @@ export function parseWindowDays(value: string | undefined): WindowDays {
   return value === "30" ? 30 : 7;
 }
 
+function tallyEvents(
+  events: Array<{ type: string; occurredAt: Date; intensity: number | null }>,
+  type: string,
+  timeZone: string,
+) {
+  const byDate = new Map<string, { count: number; peak: number | null }>();
+  for (const event of events) {
+    if (event.type !== type) continue;
+    const date = civilDate(timeZone, event.occurredAt);
+    const current = byDate.get(date) ?? { count: 0, peak: null };
+    current.count += 1;
+    if (event.intensity != null && (current.peak == null || event.intensity > current.peak)) {
+      current.peak = event.intensity;
+    }
+    byDate.set(date, current);
+  }
+  return byDate;
+}
+
 export async function loadHistory(
   userId: string,
   timeZone: string,
@@ -58,17 +77,8 @@ export async function loadHistory(
     });
     activitiesByDate.set(entry.date, day);
   }
-  const ideationByDate = new Map<string, { count: number; peak: number | null }>();
-  for (const event of events) {
-    if (event.type !== "SUICIDAL_IDEATION") continue;
-    const date = civilDate(timeZone, event.occurredAt);
-    const current = ideationByDate.get(date) ?? { count: 0, peak: null };
-    current.count += 1;
-    if (event.intensity != null && (current.peak == null || event.intensity > current.peak)) {
-      current.peak = event.intensity;
-    }
-    ideationByDate.set(date, current);
-  }
+  const ideationByDate = tallyEvents(events, "SUICIDAL_IDEATION", timeZone);
+  const momentByDate = tallyEvents(events, "IMPORTANT_MOMENT", timeZone);
 
   const points = dates.map((date) => {
     const log = byDate.get(date);
@@ -93,6 +103,8 @@ export async function loadHistory(
       answers: (answers.get(date) ?? []).map(({ label, value }) => ({ label, value })),
       ideationCount: ideationByDate.get(date)?.count ?? 0,
       ideationPeak: ideationByDate.get(date)?.peak ?? null,
+      momentCount: momentByDate.get(date)?.count ?? 0,
+      momentPeak: momentByDate.get(date)?.peak ?? null,
       wake: log?.wakeTime ? formatClock(log.wakeTime, timeZone) : null,
       sleepTime: log?.sleepTime ? formatClock(log.sleepTime, timeZone) : null,
       notes: log?.notes ?? null,

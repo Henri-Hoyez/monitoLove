@@ -8,6 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { ACTIVITY_CATEGORY_LABELS } from "@/lib/activity-types";
 import { getCurrentUser } from "@/lib/auth";
 import { loadHistory, parseWindowDays } from "@/lib/history";
+import { eventPower } from "@/lib/history-types";
 import { removeEvent } from "@/lib/journal-actions";
 import { cn } from "cn";
 
@@ -103,9 +104,7 @@ async function HistoryPanel({
                   <div>
                     <p className="font-medium">
                       {event.date} · {event.time} · {event.label}
-                      {event.type === "SUICIDAL_IDEATION" && event.intensity != null
-                        ? ` · puissance ${event.intensity}`
-                        : ""}
+                      {eventPower(event.type, event.intensity)}
                     </p>
                     {event.context ? (
                       <p className="mt-1 text-sm leading-6 whitespace-pre-wrap text-muted-foreground">

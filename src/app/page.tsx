@@ -15,6 +15,7 @@ import { addCivilDays, civilDate, clockValue, formatCivilDate, formatClock, form
 import { ProposalSection } from "@/components/proposal-section";
 import { removeEvent } from "@/lib/journal-actions";
 import { calendarLink } from "@/lib/calendar-config";
+import { eventPower } from "@/lib/history-types";
 import { EVENT_LABELS } from "@/lib/journal";
 import { formatStoredLine, readStoredEvents } from "@/lib/planner";
 import { getPrisma } from "@/lib/prisma";
@@ -182,9 +183,7 @@ async function HomePanel() {
                   <div>
                     <p className="font-medium">
                       {formatClock(event.occurredAt, user.timezone)} · {EVENT_LABELS[event.type]}
-                      {event.type === "SUICIDAL_IDEATION" && event.intensity != null
-                        ? ` · puissance ${event.intensity}`
-                        : ""}
+                      {eventPower(event.type, event.intensity)}
                     </p>
                     {event.context ? (
                       <p className="mt-1 text-sm leading-6 whitespace-pre-wrap text-muted-foreground">

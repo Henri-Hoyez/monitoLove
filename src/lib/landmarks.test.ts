@@ -13,6 +13,8 @@ function point(partial: Partial<HistoryPoint> & Pick<HistoryPoint, "date" | "lab
     answers: [],
     ideationCount: 0,
     ideationPeak: null,
+    momentCount: 0,
+    momentPeak: null,
     wake: null,
     sleepTime: null,
     notes: null,
@@ -69,4 +71,15 @@ test("la puissance d'une idée se lit de 1 à 10", () => {
   assert.equal(metrics.find((metric) => metric.id === "event:ideation")?.detail, "puissance");
   assert.equal(metricValue(points[0]!, "event:ideation"), 8);
   assert.equal(metricValue(points[1]!, "event:ideation"), null);
+});
+
+test("la puissance d'un moment important se lit de 1 à 10", () => {
+  const points = [
+    point({ date: "2026-12-04", label: "4 déc.", momentCount: 2, momentPeak: 4 }),
+    point({ date: "2026-12-03", label: "3 déc." }),
+  ];
+  const metrics = listDailyMetrics(points);
+  assert.equal(metrics.find((metric) => metric.id === "event:moment")?.detail, "puissance");
+  assert.equal(metricValue(points[0]!, "event:moment"), 4);
+  assert.equal(metricValue(points[1]!, "event:moment"), null);
 });

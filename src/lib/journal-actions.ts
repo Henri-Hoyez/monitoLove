@@ -26,6 +26,7 @@ const EVENT_TYPES = [
 
 function refreshJournal() {
   revalidatePath("/");
+  revalidatePath("/journal");
   revalidatePath("/historique");
 }
 
@@ -109,6 +110,16 @@ export async function removeEvent(formData: FormData): Promise<void> {
 }
 
 const SCORE_FIELDS = ["energyLevel", "mentalState", "physicalState", "sleepQuality"] as const;
+
+export async function saveJournalNote(text: string): Promise<ActionState> {
+  if (text.length > 4000) return { error: "Le texte va jusqu'à 4000 caractères." };
+  const user = await getCurrentUser();
+  await recordDailyPatch(user.id, civilDate(user.timezone), {
+    notes: text.trim() || null,
+  });
+  refreshJournal();
+  return { ok: true };
+}
 
 export async function saveMood(value: number): Promise<ActionState> {
   if (!isMood(value)) return { error: "L'humeur va de très bas à très bien." };

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { X } from "lucide-react";
 import { ActivitiesPanel } from "@/components/activities-panel";
 import { AppShell } from "@/components/app-shell";
@@ -176,9 +177,14 @@ async function HomePanel() {
 
       {hasNotes ? (
         <section className="space-y-3">
-          <h2 className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
-            Notes
-          </h2>
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+              Notes
+            </h2>
+            <Link href="/journal" className="text-sm text-muted-foreground">
+              Journal
+            </Link>
+          </div>
           <p className="text-sm leading-6 whitespace-pre-wrap">{log?.notes}</p>
         </section>
       ) : null}

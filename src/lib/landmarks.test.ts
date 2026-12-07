@@ -9,6 +9,7 @@ function point(partial: Partial<HistoryPoint> & Pick<HistoryPoint, "date" | "lab
     mental: null,
     physical: null,
     sleep: null,
+    mood: null,
     activities: [],
     answers: [],
     ideationCount: 0,

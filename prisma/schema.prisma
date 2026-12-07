@@ -67,6 +67,8 @@ model DailyLog {
   energyLevel   Int?
   mentalState   Int?
   physicalState Int?
+  /// Humeur du jour, de 1 (très bas) à 5 (très bien).
+  mood          Int?
   workMinutes   Int?
   socialMinutes Int?
   sportMinutes  Int?

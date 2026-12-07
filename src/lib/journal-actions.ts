@@ -12,7 +12,8 @@ import {
   setActivityCategory,
   writeActivityMinutes,
 } from "@/lib/activities";
-import { recordDailyPatch, recordEvent, removeOwnedEvent, updateOwnedEvent } from "@/lib/journal";
+import { recordDailyPatch, recordEvent, recordMood, removeOwnedEvent, updateOwnedEvent } from "@/lib/journal";
+import { isMood } from "@/lib/mood";
 import { getPrisma } from "@/lib/prisma";
 
 const EVENT_TYPES = [
@@ -108,6 +109,14 @@ export async function removeEvent(formData: FormData): Promise<void> {
 }
 
 const SCORE_FIELDS = ["energyLevel", "mentalState", "physicalState", "sleepQuality"] as const;
+
+export async function saveMood(value: number): Promise<ActionState> {
+  if (!isMood(value)) return { error: "L'humeur va de très bas à très bien." };
+  const user = await getCurrentUser();
+  await recordMood(user.id, civilDate(user.timezone), value);
+  refreshJournal();
+  return { ok: true };
+}
 
 export async function saveScore(field: string, value: number): Promise<ActionState> {
   if (!SCORE_FIELDS.includes(field as (typeof SCORE_FIELDS)[number])) {

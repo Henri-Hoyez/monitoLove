@@ -102,6 +102,7 @@ export async function loadHistory(
       mental: log?.mentalState ?? null,
       physical: log?.physicalState ?? null,
       sleep: log?.sleepQuality ?? null,
+      mood: log?.mood ?? null,
       activities: [...named.values()].sort((a, b) => a.name.localeCompare(b.name, "fr")),
       answers: (answers.get(date) ?? []).map(({ label, value }) => ({ label, value })),
       ideationCount: ideationByDate.get(date)?.count ?? 0,

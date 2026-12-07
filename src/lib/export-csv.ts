@@ -1,5 +1,6 @@
 import { ACTIVITY_CATEGORY_LABELS } from "@/lib/activity-types";
 import type { HistorySnapshot } from "@/lib/history-types";
+import { moodByValue } from "@/lib/mood";
 
 function cell(value: string): string {
   const guarded = /^[=+\-@]/.test(value) ? `'${value}` : value;
@@ -20,6 +21,7 @@ export function historyToCsv(snapshot: HistorySnapshot): string {
       ["etat_psychique", point.mental],
       ["etat_physique", point.physical],
       ["qualite_sommeil", point.sleep],
+      ["humeur", moodByValue(point.mood)?.label ?? null],
       ["reveil", point.wake],
       ["coucher", point.sleepTime],
       ["notes", point.notes],

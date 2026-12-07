@@ -2,6 +2,7 @@ import "server-only";
 import { PDFDocument, StandardFonts, type PDFFont } from "pdf-lib";
 import { ACTIVITY_CATEGORY_LABELS } from "@/lib/activity-types";
 import type { HistorySnapshot } from "@/lib/history-types";
+import { moodByValue } from "@/lib/mood";
 
 function pdfSafe(value: string): string {
   return value
@@ -76,6 +77,7 @@ export async function historyToPdf(snapshot: HistorySnapshot, email: string): Pr
         point.mental,
         point.physical,
         point.sleep,
+        point.mood,
         point.activities.length,
         point.wake,
         point.sleepTime,
@@ -89,6 +91,7 @@ export async function historyToPdf(snapshot: HistorySnapshot, email: string): Pr
       point.mental != null ? `psychique ${point.mental}` : "",
       point.physical != null ? `physique ${point.physical}` : "",
       point.sleep != null ? `sommeil ${point.sleep}` : "",
+      moodByValue(point.mood) ? `humeur ${moodByValue(point.mood)?.label}` : "",
       ...point.answers.map((answer) => `${answer.label} ${answer.value}`),
       ...point.activities.map(
         (activity) =>

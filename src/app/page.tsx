@@ -6,6 +6,7 @@ import { AppShell } from "@/components/app-shell";
 import { CheckinPanel } from "@/components/checkin-panel";
 import { CheckinRhythm } from "@/components/checkin-rhythm";
 import { EnergyCard } from "@/components/energy-card";
+import { MoodPicker } from "@/components/mood-picker";
 import { EventDialog, EventEdit } from "@/components/event-dialog";
 import { Button } from "@/components/ui/button";
 import { listTodayActivities } from "@/lib/activities";
@@ -112,6 +113,15 @@ async function HomePanel() {
       </header>
 
       <EnergyCard {...await loadTodayEnergy(user.id, user.timezone, today)} />
+
+      <section className="space-y-3">
+        <h2 className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+          Humeur
+        </h2>
+        <div className="rounded-3xl bg-card p-4 ring-1 ring-foreground/10">
+          <MoodPicker initial={log?.mood ?? null} />
+        </div>
+      </section>
 
       <section className="space-y-3">
         <h2 className="text-sm font-medium tracking-wide text-muted-foreground uppercase">

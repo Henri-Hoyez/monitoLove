@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, type ReactNode } from "react";
 import {
   CartesianGrid,
   Line,
@@ -10,6 +11,7 @@ import {
   YAxis,
 } from "recharts";
 import { ideationSummary, momentSummary, type HistoryPoint } from "@/lib/history-types";
+import { MOODS, moodByValue, moodChartValue } from "@/lib/mood";
 
 const series = [
   { key: "energy", name: "Énergie", color: "#C4922E" },
@@ -21,14 +23,24 @@ const series = [
 const IDEATION = "#E15D5D";
 const MOMENT = "#7A4E86";
 const LEVEL = "#7A3E6D";
+const MOOD_LINE = "#8E6E86";
 
-type ChartPoint = HistoryPoint & { ideationMark: number | null; momentMark: number | null };
+type ChartPoint = HistoryPoint & {
+  ideationMark: number | null;
+  momentMark: number | null;
+  moodMark: number | null;
+};
+
+type SeriesKey = "energy" | "mental" | "physical" | "sleep" | "mood" | "capacity" | "ideation" | "moment";
+
+const NOTE_KEYS: SeriesKey[] = ["energy", "mental", "physical", "sleep", "mood", "ideation", "moment"];
 
 export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
   const data: ChartPoint[] = points.map((point) => ({
     ...point,
     ideationMark: point.ideationPeak,
     momentMark: point.momentPeak,
+    moodMark: moodChartValue(point.mood),
   }));
   const hasNotes = data.some(
     (point) =>
@@ -36,10 +48,20 @@ export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
       point.mental != null ||
       point.physical != null ||
       point.sleep != null ||
+      point.mood != null ||
       point.ideationCount > 0 ||
       point.momentCount > 0,
   );
   const listed = hasNotes ? data.filter((point) => point.capacity != null || hasDayNotes(point)) : [];
+  const [hidden, setHidden] = useState<SeriesKey[]>([]);
+  const shown = (key: SeriesKey) => !hidden.includes(key);
+  const notesVisible = NOTE_KEYS.some(shown);
+
+  function toggle(key: SeriesKey) {
+    setHidden((current) =>
+      current.includes(key) ? current.filter((item) => item !== key) : [...current, key],
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -55,27 +77,35 @@ export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
               tickLine={false}
               axisLine={false}
             />
-            <YAxis
-              yAxisId="notes"
-              domain={[1, 10]}
-              ticks={[1, 5, 10]}
-              width={28}
-              tick={{ fill: "currentColor", fontSize: 11 }}
-              tickLine={false}
-              axisLine={false}
-            />
-            <YAxis
-              yAxisId="level"
-              orientation="right"
-              domain={[0, 100]}
-              ticks={[0, 50, 100]}
-              width={40}
-              tick={LevelTick}
-              tickLine={false}
-              axisLine={false}
-            />
+            {notesVisible ? (
+              <YAxis
+                yAxisId="notes"
+                domain={[1, 10]}
+                ticks={[1, 5, 10]}
+                width={28}
+                tick={{ fill: "currentColor", fontSize: 11 }}
+                tickLine={false}
+                axisLine={false}
+              />
+            ) : (
+              <YAxis yAxisId="notes" width={0} tick={false} axisLine={false} tickLine={false} />
+            )}
+            {shown("capacity") ? (
+              <YAxis
+                yAxisId="level"
+                orientation="right"
+                domain={[0, 100]}
+                ticks={[0, 50, 100]}
+                width={40}
+                tick={LevelTick}
+                tickLine={false}
+                axisLine={false}
+              />
+            ) : (
+              <YAxis yAxisId="level" orientation="right" width={0} tick={false} axisLine={false} tickLine={false} />
+            )}
             <Tooltip
-              content={<ChartTooltip />}
+              content={(props) => <ChartTooltip {...props} hidden={hidden} />}
               contentStyle={{
                 background: "oklch(0.995 0.006 320)",
                 border: "1px solid oklch(0.9 0.02 322)",
@@ -83,82 +113,119 @@ export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
                 color: "oklch(0.32 0.07 318)",
               }}
             />
-            {series.map((item) => (
+            {series.map((item) =>
+              shown(item.key) ? (
+                <Line
+                  key={item.key}
+                  yAxisId="notes"
+                  type="monotone"
+                  dataKey={item.key}
+                  name={item.name}
+                  stroke={item.color}
+                  strokeWidth={2}
+                  dot={{ r: 3 }}
+                  connectNulls={false}
+                />
+              ) : null,
+            )}
+            {shown("capacity") ? (
               <Line
-                key={item.key}
-                yAxisId="notes"
+                yAxisId="level"
                 type="monotone"
-                dataKey={item.key}
-                name={item.name}
-                stroke={item.color}
-                strokeWidth={2}
-                dot={{ r: 3 }}
+                dataKey="capacity"
+                name="Niveau d'énergie"
+                stroke={LEVEL}
+                strokeWidth={2.5}
+                dot={{ r: 3, fill: LEVEL }}
                 connectNulls={false}
               />
-            ))}
-            <Line
-              yAxisId="level"
-              type="monotone"
-              dataKey="capacity"
-              name="Niveau d'énergie"
-              stroke={LEVEL}
-              strokeWidth={2.5}
-              dot={{ r: 3, fill: LEVEL }}
-              connectNulls={false}
-            />
-            <Line
-              yAxisId="notes"
-              dataKey="ideationMark"
-              name="Idée suicidaire"
-              stroke="transparent"
-              strokeWidth={0}
-              connectNulls={false}
-              dot={IdeationDot}
-              activeDot={IdeationDot}
-              isAnimationActive={false}
-              legendType="none"
-            />
-            <Line
-              yAxisId="notes"
-              dataKey="momentMark"
-              name="Moment important"
-              stroke="transparent"
-              strokeWidth={0}
-              connectNulls={false}
-              dot={MomentDot}
-              activeDot={MomentDot}
-              isAnimationActive={false}
-              legendType="none"
-            />
+            ) : null}
+            {shown("mood") ? (
+              <Line
+                yAxisId="notes"
+                type="monotone"
+                dataKey="moodMark"
+                name="Humeur"
+                stroke={MOOD_LINE}
+                strokeWidth={2}
+                dot={MoodDot}
+                activeDot={MoodDot}
+                connectNulls={false}
+                isAnimationActive={false}
+              />
+            ) : null}
+            {shown("ideation") ? (
+              <Line
+                yAxisId="notes"
+                dataKey="ideationMark"
+                name="Idée suicidaire"
+                stroke="transparent"
+                strokeWidth={0}
+                connectNulls={false}
+                dot={IdeationDot}
+                activeDot={IdeationDot}
+                isAnimationActive={false}
+                legendType="none"
+              />
+            ) : null}
+            {shown("moment") ? (
+              <Line
+                yAxisId="notes"
+                dataKey="momentMark"
+                name="Moment important"
+                stroke="transparent"
+                strokeWidth={0}
+                connectNulls={false}
+                dot={MomentDot}
+                activeDot={MomentDot}
+                isAnimationActive={false}
+                legendType="none"
+              />
+            ) : null}
           </LineChart>
         </ResponsiveContainer>
       </div>
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
         {series.map((item) => (
-          <li key={item.key} className="flex items-center gap-2">
+          <SeriesToggle key={item.key} shown={shown(item.key)} onClick={() => toggle(item.key)}>
             <span className="inline-block size-2.5 rounded-full" style={{ background: item.color }} />
             {item.name}
-          </li>
+          </SeriesToggle>
         ))}
-        <li className="flex items-center gap-2">
+        <SeriesToggle shown={shown("mood")} onClick={() => toggle("mood")}>
+          <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+            {MOODS.map((mood) => (
+              <span
+                key={mood.value}
+                className="inline-block size-2 rounded-full"
+                style={{ background: mood.color }}
+              />
+            ))}
+          </span>
+          Humeur
+        </SeriesToggle>
+        <SeriesToggle shown={shown("capacity")} onClick={() => toggle("capacity")}>
           <span className="inline-block size-2.5 rounded-full" style={{ background: LEVEL }} />
           Niveau d&apos;énergie
-        </li>
-        <li className="flex items-center gap-2">
+        </SeriesToggle>
+        <SeriesToggle shown={shown("ideation")} onClick={() => toggle("ideation")}>
           <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
             <path d="M5 0 L10 10 L0 10 Z" fill={IDEATION} />
           </svg>
           Idée suicidaire
-        </li>
-        <li className="flex items-center gap-2">
+        </SeriesToggle>
+        <SeriesToggle shown={shown("moment")} onClick={() => toggle("moment")}>
           <span className="inline-block size-2.5 rounded-full" style={{ background: MOMENT }} />
           Moment important
-        </li>
+        </SeriesToggle>
       </ul>
-      <p className="text-sm leading-6 text-muted-foreground">
-        Le niveau d&apos;énergie suit l&apos;échelle de droite, de 0 à 100. C&apos;est la moyenne entre le niveau de la
-        veille et le calcul du jour.
-      </p>
+      <p className="text-sm leading-6 text-muted-foreground">Un appui sur un nom masque sa courbe.</p>
+      {shown("capacity") ? (
+        <p className="text-sm leading-6 text-muted-foreground">
+          Le niveau d&apos;énergie suit l&apos;échelle de droite, de 0 à 100. C&apos;est la moyenne entre le niveau de
+          la veille et le calcul du jour.
+        </p>
+      ) : null}
       {listed.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucune note sur cette période.</p>
       ) : (
@@ -173,6 +240,7 @@ export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
                 point.mental != null ? `psychique ${point.mental}` : null,
                 point.physical != null ? `physique ${point.physical}` : null,
                 point.sleep != null ? `sommeil ${point.sleep}` : null,
+                moodByValue(point.mood) ? `humeur ${moodByValue(point.mood)?.label}` : null,
                 point.ideationCount > 0 ? ideationSummary(point.ideationCount, point.ideationPeak) : null,
                 point.momentCount > 0 ? momentSummary(point.momentCount, point.momentPeak) : null,
               ]
@@ -186,12 +254,36 @@ export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
   );
 }
 
+function SeriesToggle({
+  shown,
+  onClick,
+  children,
+}: {
+  shown: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <li>
+      <button
+        type="button"
+        aria-pressed={shown}
+        onClick={onClick}
+        className={`flex items-center gap-2 rounded-full ${shown ? "" : "line-through opacity-40"}`}
+      >
+        {children}
+      </button>
+    </li>
+  );
+}
+
 function hasDayNotes(point: ChartPoint): boolean {
   return (
     point.energy != null ||
     point.mental != null ||
     point.physical != null ||
     point.sleep != null ||
+    point.mood != null ||
     point.ideationCount > 0 ||
     point.momentCount > 0
   );
@@ -214,6 +306,13 @@ function LevelTick({
       {value}
     </text>
   );
+}
+
+function MoodDot(props: { cx?: number; cy?: number; payload?: ChartPoint }) {
+  const { cx, cy, payload } = props;
+  const mood = moodByValue(payload?.mood);
+  if (!mood || cx == null || cy == null) return <g />;
+  return <circle cx={cx} cy={cy} r={5} fill={mood.color} stroke="#fff" strokeWidth={1.5} />;
 }
 
 function IdeationDot(props: { cx?: number; cy?: number; payload?: ChartPoint }) {
@@ -239,19 +338,24 @@ function ChartTooltip({
   active,
   payload,
   label,
+  hidden = [],
 }: {
   active?: boolean;
   payload?: Array<{ dataKey?: unknown; name?: unknown; color?: string; value?: unknown; payload?: ChartPoint }>;
   label?: string | number;
+  hidden?: SeriesKey[];
 }) {
   if (!active || !payload?.length) return null;
   const point = payload[0]?.payload;
+  const visible = (key: SeriesKey) => !hidden.includes(key);
   const rows = payload.filter(
     (item) =>
       item.dataKey !== "ideationMark" &&
       item.dataKey !== "momentMark" &&
       item.dataKey !== "capacity" &&
-      item.value != null,
+      item.dataKey !== "moodMark" &&
+      item.value != null &&
+      visible(item.dataKey as SeriesKey),
   );
   return (
     <div className="space-y-1 rounded-xl bg-card px-3 py-2 text-sm text-card-foreground ring-1 ring-foreground/10">
@@ -261,7 +365,10 @@ function ChartTooltip({
           {String(item.name)} : {String(item.value)}
         </p>
       ))}
-      {point?.capacity != null ? (
+      {point && visible("mood") && moodByValue(point.mood) ? (
+        <p style={{ color: moodByValue(point.mood)?.color }}>Humeur : {moodByValue(point.mood)?.label}</p>
+      ) : null}
+      {visible("capacity") && point?.capacity != null ? (
         <p style={{ color: LEVEL }}>
           Niveau d&apos;énergie : {point.capacity}
           {point.capacityYesterday != null
@@ -269,10 +376,10 @@ function ChartTooltip({
             : ""}
         </p>
       ) : null}
-      {point && point.ideationCount > 0 ? (
+      {visible("ideation") && point && point.ideationCount > 0 ? (
         <p style={{ color: IDEATION }}>{ideationSummary(point.ideationCount, point.ideationPeak)}</p>
       ) : null}
-      {point && point.momentCount > 0 ? (
+      {visible("moment") && point && point.momentCount > 0 ? (
         <p style={{ color: MOMENT }}>{momentSummary(point.momentCount, point.momentPeak)}</p>
       ) : null}
     </div>

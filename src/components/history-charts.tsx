@@ -341,7 +341,13 @@ function ChartTooltip({
   hidden = [],
 }: {
   active?: boolean;
-  payload?: Array<{ dataKey?: unknown; name?: unknown; color?: string; value?: unknown; payload?: ChartPoint }>;
+  payload?: ReadonlyArray<{
+    dataKey?: unknown;
+    name?: unknown;
+    color?: string;
+    value?: unknown;
+    payload?: ChartPoint;
+  }>;
   label?: string | number;
   hidden?: SeriesKey[];
 }) {

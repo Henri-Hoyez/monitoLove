@@ -49,6 +49,7 @@ export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
       point.physical != null ||
       point.sleep != null ||
       point.mood != null ||
+      point.emotions.length > 0 ||
       point.ideationCount > 0 ||
       point.momentCount > 0,
   );
@@ -241,6 +242,7 @@ export function HistoryCharts({ points }: { points: HistoryPoint[] }) {
                 point.physical != null ? `physique ${point.physical}` : null,
                 point.sleep != null ? `sommeil ${point.sleep}` : null,
                 moodByValue(point.mood) ? `humeur ${moodByValue(point.mood)?.label}` : null,
+                point.emotions.length > 0 ? `émotions ${point.emotions.join(", ")}` : null,
                 point.ideationCount > 0 ? ideationSummary(point.ideationCount, point.ideationPeak) : null,
                 point.momentCount > 0 ? momentSummary(point.momentCount, point.momentPeak) : null,
               ]
@@ -284,6 +286,7 @@ function hasDayNotes(point: ChartPoint): boolean {
     point.physical != null ||
     point.sleep != null ||
     point.mood != null ||
+    point.emotions.length > 0 ||
     point.ideationCount > 0 ||
     point.momentCount > 0
   );

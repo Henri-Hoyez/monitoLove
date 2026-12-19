@@ -38,6 +38,7 @@ export type HistoryPoint = {
   wake: string | null;
   sleepTime: string | null;
   notes: string | null;
+  emotions: string[];
 };
 
 export type HistoryEvent = {

@@ -1,0 +1,1 @@
+ALTER TABLE "ThoughtLink" ADD COLUMN "route" TEXT NOT NULL DEFAULT 'elbow';

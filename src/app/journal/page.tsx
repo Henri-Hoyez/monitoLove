@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
+import { EmotionPicker } from "@/components/emotion-picker";
 import { JournalEditor } from "@/components/journal-editor";
 import { getCurrentUser } from "@/lib/auth";
 import { civilDate, formatCivilDate } from "@/lib/civil-time";
+import { loadEmotionDay, loadJournalMemory } from "@/lib/emotion-data";
 import { getPrisma } from "@/lib/prisma";
 
 export const metadata: Metadata = {
@@ -23,18 +25,13 @@ export default function JournalPage() {
 async function JournalPanel() {
   const user = await getCurrentUser();
   const today = civilDate(user.timezone);
-  const prisma = getPrisma();
-  const [log, earlier] = await Promise.all([
-    prisma.dailyLog.findUnique({
+  const [log, emotions, earlier] = await Promise.all([
+    getPrisma().dailyLog.findUnique({
       where: { userId_date: { userId: user.id, date: today } },
       select: { notes: true },
     }),
-    prisma.dailyLog.findMany({
-      where: { userId: user.id, date: { lt: today }, notes: { not: null } },
-      orderBy: { date: "desc" },
-      take: 14,
-      select: { date: true, notes: true },
-    }),
+    loadEmotionDay(user.id, today, user.timezone),
+    loadJournalMemory(user.id, user.timezone, today),
   ]);
 
   return (
@@ -45,6 +42,15 @@ async function JournalPanel() {
           Ce n&apos;est pas un moment important. Vous pouvez poser une pensée, ou partir d&apos;une piste.
         </p>
       </header>
+
+      <section className="space-y-3">
+        <h2 className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+          Émotions
+        </h2>
+        <div className="rounded-3xl bg-card p-4 ring-1 ring-foreground/10">
+          <EmotionPicker {...emotions} timeZone={user.timezone} />
+        </div>
+      </section>
 
       <section className="space-y-3">
         <h2 className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
@@ -66,9 +72,20 @@ async function JournalPanel() {
                 <p className="text-base font-semibold tracking-tight">
                   {formatCivilDate(entry.date, user.timezone)}
                 </p>
-                <p className="mt-2 text-sm leading-6 whitespace-pre-wrap text-muted-foreground">
-                  {entry.notes}
-                </p>
+                {entry.emotions.length > 0 ? (
+                  <ul className="mt-2 space-y-1">
+                    {entry.emotions.map((emotion) => (
+                      <li key={emotion} className="text-sm leading-6 text-muted-foreground">
+                        {emotion}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {entry.notes ? (
+                  <p className="mt-2 text-sm leading-6 whitespace-pre-wrap text-muted-foreground">
+                    {entry.notes}
+                  </p>
+                ) : null}
               </li>
             ))}
           </ul>

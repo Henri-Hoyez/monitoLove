@@ -54,6 +54,10 @@ model UserConfig {
   checkinMetrics    CheckinMetric[]
   checkinAnswers    CheckinAnswer[]
   energyWeights     EnergyWeight[]
+  emotions          Emotion[]
+  emotionMarks      EmotionMark[]
+  thoughtNodes      ThoughtNode[]
+  thoughtLinks      ThoughtLink[]
 }
 
 model DailyLog {
@@ -78,6 +82,81 @@ model DailyLog {
 
   @@unique([userId, date])
   @@index([date])
+}
+
+model Emotion {
+  id        String        @id @default(cuid())
+  userId    String
+  user      UserConfig    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  /// Forme comparée, pour éviter Joie et joie en double.
+  nameKey   String
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  marks     EmotionMark[]
+
+  @@unique([userId, nameKey])
+  @@index([userId])
+}
+
+model EmotionMark {
+  id        String     @id @default(cuid())
+  userId    String
+  user      UserConfig @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emotionId  String
+  emotion    Emotion    @relation(fields: [emotionId], references: [id], onDelete: Cascade)
+  date       String     @db.VarChar(10)
+  occurredAt DateTime
+  createdAt  DateTime   @default(now())
+
+  @@index([userId, date])
+  @@index([userId, occurredAt])
+}
+
+model ThoughtNode {
+  id        String       @id
+  userId    String
+  user      UserConfig   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  text      String
+  x         Float
+  y         Float
+  /// lilas, rose, rouge, sauge ou sable.
+  tone      String       @default("lilac")
+  /// carte, carré, rond ou losange.
+  shape     String       @default("card")
+  /// Largeur choisie en glissant. Vide : taille d'origine.
+  w         Float?
+  /// Hauteur choisie en glissant. Vide : taille d'origine.
+  h         Float?
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  linksFrom ThoughtLink[] @relation("ThoughtFrom")
+  linksTo   ThoughtLink[] @relation("ThoughtTo")
+
+  @@index([userId])
+}
+
+model ThoughtLink {
+  id        String      @id
+  userId    String
+  user      UserConfig  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fromId    String
+  toId      String
+  from      ThoughtNode @relation("ThoughtFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to        ThoughtNode @relation("ThoughtTo", fields: [toId], references: [id], onDelete: Cascade)
+  /// haut, droite, bas ou gauche.
+  fromSide  String      @default("bottom")
+  toSide    String      @default("top")
+  /// Faux : flèche vers l'arrivée. Vrai : flèche dans les deux sens.
+  both      Boolean     @default(false)
+  /// coude, droite ou arrondie.
+  route     String      @default("elbow")
+  /// prune, lilas, rose, rouge, sauge ou sable.
+  tone      String      @default("plum")
+  createdAt DateTime    @default(now())
+
+  @@unique([fromId, toId])
+  @@index([userId])
 }
 
 model Activity {

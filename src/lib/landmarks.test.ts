@@ -22,6 +22,7 @@ function point(partial: Partial<HistoryPoint> & Pick<HistoryPoint, "date" | "lab
     wake: null,
     sleepTime: null,
     notes: null,
+    emotions: [],
     ...partial,
   };
 }

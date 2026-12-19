@@ -1,0 +1,1 @@
+ALTER TABLE "ThoughtLink" ADD COLUMN "tone" TEXT NOT NULL DEFAULT 'plum';

@@ -45,7 +45,7 @@ export function ShortcutSettings({
       <div className="space-y-3">
         <p className="text-sm leading-6 text-muted-foreground">
           Un bouton de l&apos;écran de verrouillage peut ouvrir la page d&apos;une idée
-          suicidaire, ou noter une activité tout de suite.
+          suicidaire, la sonde à émotions, ou noter une activité tout de suite.
         </p>
         <Button
           type="button"
@@ -61,6 +61,7 @@ export function ShortcutSettings({
   }
 
   const ideaUrl = `${origin}/raccourci/idee?c=${encodeURIComponent(key)}`;
+  const emotionUrl = `${origin}/raccourci/emotions?c=${encodeURIComponent(key)}`;
   const extra = draft.trim();
   const known = activities.some(
     (name) => name.localeCompare(extra, "fr", { sensitivity: "base" }) === 0,
@@ -79,6 +80,12 @@ export function ShortcutSettings({
         detail="Ouvre la page pour noter la puissance."
         copied={copied === "idee"}
         onCopy={() => copy("idee", ideaUrl)}
+      />
+      <ShortcutRow
+        title="Émotions"
+        detail="Ouvre la sonde et note le mot à l'heure choisie."
+        copied={copied === "emotions"}
+        onCopy={() => copy("emotions", emotionUrl)}
       />
       <div className="space-y-2">
         <p className="text-sm text-muted-foreground">Activités, notées dès l&apos;ouverture.</p>

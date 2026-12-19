@@ -82,7 +82,8 @@ export async function historyToPdf(snapshot: HistorySnapshot, email: string): Pr
         point.wake,
         point.sleepTime,
         point.notes,
-      ].some((value) => value != null && value !== ""),
+      ].some((value) => value != null && value !== "") ||
+      point.emotions.length > 0,
   );
   if (filled.length === 0) text("Aucune saisie sur cette période.", 11, regular);
   for (const point of [...filled].reverse()) {
@@ -92,6 +93,7 @@ export async function historyToPdf(snapshot: HistorySnapshot, email: string): Pr
       point.physical != null ? `physique ${point.physical}` : "",
       point.sleep != null ? `sommeil ${point.sleep}` : "",
       moodByValue(point.mood) ? `humeur ${moodByValue(point.mood)?.label}` : "",
+      point.emotions.length > 0 ? `émotions ${point.emotions.join(", ")}` : "",
       ...point.answers.map((answer) => `${answer.label} ${answer.value}`),
       ...point.activities.map(
         (activity) =>

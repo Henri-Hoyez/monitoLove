@@ -1,0 +1,1 @@
+ALTER TABLE "ThoughtNode" ADD COLUMN "shape" TEXT NOT NULL DEFAULT 'card';

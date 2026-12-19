@@ -5,6 +5,7 @@ import type { ActionState } from "@/lib/action-state";
 import { addNamedActivityMinutes } from "@/lib/activities";
 import { getCurrentUser } from "@/lib/auth";
 import { civilDate, zonedLocalToDate } from "@/lib/civil-time";
+import { forgetCustomEmotion, noteEmotionAt, removeEmotionNote } from "@/lib/emotion-data";
 import { recordEvent } from "@/lib/journal";
 import { issueShortcutKey, readShortcutKey, userFromShortcutKey } from "@/lib/shortcut-auth";
 
@@ -12,6 +13,13 @@ function refreshJournal() {
   revalidatePath("/");
   revalidatePath("/historique");
   revalidatePath("/parametres");
+}
+
+function refreshEmotions() {
+  revalidatePath("/");
+  revalidatePath("/journal");
+  revalidatePath("/historique");
+  revalidatePath("/raccourci/emotions");
 }
 
 export async function ensureShortcutKey(): Promise<{ key: string } | { error: string }> {
@@ -49,6 +57,37 @@ export async function addShortcutActivity(
   if ("error" in result) return result;
   refreshJournal();
   return result;
+}
+
+export async function noteShortcutEmotion(
+  key: string,
+  name: string,
+  time: string,
+): Promise<ActionState & { id?: string }> {
+  const user = await userFromShortcutKey(key);
+  if (!user) return { error: "Ce raccourci ne fonctionne plus." };
+  const result = await noteEmotionAt(user.id, user.timezone, name, time);
+  if ("error" in result) return { error: result.error };
+  refreshEmotions();
+  return { ok: true, id: result.id };
+}
+
+export async function removeShortcutEmotion(key: string, id: string): Promise<ActionState> {
+  const user = await userFromShortcutKey(key);
+  if (!user) return { error: "Ce raccourci ne fonctionne plus." };
+  const result = await removeEmotionNote(user.id, id);
+  if ("error" in result) return { error: result.error };
+  refreshEmotions();
+  return { ok: true };
+}
+
+export async function forgetShortcutEmotion(key: string, name: string): Promise<ActionState> {
+  const user = await userFromShortcutKey(key);
+  if (!user) return { error: "Ce raccourci ne fonctionne plus." };
+  const result = await forgetCustomEmotion(user.id, civilDate(user.timezone), name);
+  if ("error" in result) return { error: result.error };
+  refreshEmotions();
+  return { ok: true };
 }
 
 export async function saveShortcutIdeation(

@@ -30,6 +30,10 @@ export function historyToCsv(snapshot: HistorySnapshot): string {
       if (value == null || value === "") continue;
       rows.push(line(["jour", point.date, "", name, value, "", ""]));
     }
+    for (const emotion of point.emotions) {
+      const timed = /^(\d{2}:\d{2}) (.*)$/.exec(emotion);
+      rows.push(line(["emotion", point.date, timed?.[1] ?? "", "emotion", timed?.[2] ?? emotion, "", ""]));
+    }
     for (const answer of point.answers) {
       rows.push(line(["question", point.date, "", answer.label, answer.value, "", ""]));
     }

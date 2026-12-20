@@ -16,12 +16,6 @@ export type EmotionDay = {
   notes: EmotionNote[];
 };
 
-export type JournalMemory = {
-  date: string;
-  notes: string | null;
-  emotions: string[];
-};
-
 function emotionLine(time: string, name: string): string {
   return `${time} ${name}`;
 }
@@ -96,46 +90,6 @@ export async function loadEmotionNamesByDate(
     byDate.set(mark.date, lines);
   }
   return byDate;
-}
-
-export async function loadJournalMemory(
-  userId: string,
-  timeZone: string,
-  beforeDate: string,
-  take = 14,
-): Promise<JournalMemory[]> {
-  const prisma = getPrisma();
-  const [logs, marks] = await Promise.all([
-    prisma.dailyLog.findMany({
-      where: { userId, date: { lt: beforeDate }, notes: { not: null } },
-      orderBy: { date: "desc" },
-      take: 40,
-      select: { date: true, notes: true },
-    }),
-    prisma.emotionMark.findMany({
-      where: { userId, date: { lt: beforeDate } },
-      orderBy: [{ date: "desc" }, { occurredAt: "asc" }],
-      take: 200,
-      select: { date: true, occurredAt: true, emotion: { select: { name: true } } },
-    }),
-  ]);
-  const notes = new Map(
-    logs.flatMap((log) => (log.notes?.trim() ? [[log.date, log.notes] as const] : [])),
-  );
-  const emotions = new Map<string, string[]>();
-  for (const mark of marks) {
-    const lines = emotions.get(mark.date) ?? [];
-    lines.push(emotionLine(clockValue(mark.occurredAt, timeZone), mark.emotion.name));
-    emotions.set(mark.date, lines);
-  }
-  return [...new Set([...notes.keys(), ...emotions.keys()])]
-    .sort((a, b) => (a < b ? 1 : a > b ? -1 : 0))
-    .slice(0, take)
-    .map((date) => ({
-      date,
-      notes: notes.get(date) ?? null,
-      emotions: emotions.get(date) ?? [],
-    }));
 }
 
 export async function noteEmotionAt(

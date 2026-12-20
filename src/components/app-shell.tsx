@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { cn } from "cn";
 import { BottomNav, BottomNavFallback } from "@/components/bottom-nav";
+import { DocumentLock } from "@/components/document-lock";
 import { ServiceWorkerRegister } from "@/components/service-worker-register";
 
 export function AppShell({
@@ -21,6 +22,7 @@ export function AppShell({
       )}
     >
       <ServiceWorkerRegister />
+      {feed ? <DocumentLock /> : null}
       <div
         className={cn(
           "flex min-h-0 flex-1 flex-col",

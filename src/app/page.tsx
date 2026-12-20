@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { X } from "lucide-react";
 import { ActivitiesPanel } from "@/components/activities-panel";
 import { AppShell } from "@/components/app-shell";
 import { DayFeed } from "@/components/day-feed";
@@ -10,20 +9,16 @@ import { CheckinRhythm } from "@/components/checkin-rhythm";
 import { EmotionPicker } from "@/components/emotion-picker";
 import { EnergyCard } from "@/components/energy-card";
 import { MoodPicker } from "@/components/mood-picker";
-import { EventDialog, EventEdit } from "@/components/event-dialog";
-import { Button } from "@/components/ui/button";
+import { EventDialog } from "@/components/event-dialog";
 import { listTodayActivities } from "@/lib/activities";
 import { listTodayCheckin } from "@/lib/checkin-data";
 import { nightBounds } from "@/lib/checkin-rhythm";
 import { getCurrentUser } from "@/lib/auth";
-import { addCivilDays, civilDate, clockValue, dateTimeLocalValue, formatCivilDate, formatClock, formatLongDate, zonedLocalToDate } from "@/lib/civil-time";
+import { addCivilDays, civilDate, clockValue, formatCivilDate, formatLongDate } from "@/lib/civil-time";
 import { ProposalSection } from "@/components/proposal-section";
-import { removeEvent } from "@/lib/journal-actions";
 import { calendarLink } from "@/lib/calendar-config";
 import { loadEmotionDay } from "@/lib/emotion-data";
 import { loadTodayEnergy } from "@/lib/energy-data";
-import { eventPower } from "@/lib/history-types";
-import { EVENT_LABELS } from "@/lib/journal";
 import { formatStoredLine, readStoredEvents } from "@/lib/planner";
 import { getPrisma } from "@/lib/prisma";
 
@@ -41,21 +36,15 @@ async function HomePanel() {
   const user = await getCurrentUser();
   const today = civilDate(user.timezone);
   const yesterday = addCivilDays(today, -1);
-  const dayStart = zonedLocalToDate(`${today}T00:00`, user.timezone);
-  const dayEnd = new Date(zonedLocalToDate(`${today}T23:59`, user.timezone).getTime() + 59_999);
   const prisma = getPrisma();
 
-  const [log, previousNight, events, proposal, activities, account, checkin] = await Promise.all([
+  const [log, previousNight, proposal, activities, account, checkin] = await Promise.all([
     prisma.dailyLog.findUnique({
       where: { userId_date: { userId: user.id, date: today } },
     }),
     prisma.dailyLog.findUnique({
       where: { userId_date: { userId: user.id, date: yesterday } },
       select: { sleepTime: true },
-    }),
-    prisma.timestampedEvent.findMany({
-      where: { userId: user.id, occurredAt: { gte: dayStart, lte: dayEnd } },
-      orderBy: { occurredAt: "desc" },
     }),
     prisma.scheduleProposal.findFirst({
       where: {
@@ -138,48 +127,6 @@ async function HomePanel() {
               timeZone={user.timezone}
             />
           </div>
-          {events.length === 0 ? (
-            <p className="text-sm leading-6 text-muted-foreground">Aucun événement aujourd&apos;hui.</p>
-          ) : (
-            <ul className="space-y-2">
-              {events.map((event) => (
-                <li key={event.id} className="rounded-2xl bg-card px-4 py-3 ring-1 ring-foreground/10">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="font-medium">
-                        {formatClock(event.occurredAt, user.timezone)} · {EVENT_LABELS[event.type]}
-                        {eventPower(event.type, event.intensity)}
-                      </p>
-                      {event.context ? (
-                        <p className="mt-1 text-sm leading-6 whitespace-pre-wrap text-muted-foreground">
-                          {event.context}
-                        </p>
-                      ) : null}
-                    </div>
-                    <div className="flex shrink-0 items-start gap-1">
-                      {event.type === "SUICIDAL_IDEATION" || event.type === "IMPORTANT_MOMENT" ? (
-                        <EventEdit
-                          id={event.id}
-                          type={event.type}
-                          title={EVENT_LABELS[event.type]}
-                          timeZone={user.timezone}
-                          when={dateTimeLocalValue(user.timezone, event.occurredAt)}
-                          context={event.context}
-                          intensity={event.intensity}
-                        />
-                      ) : null}
-                      <form action={removeEvent}>
-                        <input type="hidden" name="id" value={event.id} />
-                        <Button type="submit" variant="ghost" size="touch" className="w-12 shrink-0 px-0" aria-label="Retirer">
-                          <X className="size-5" />
-                        </Button>
-                      </form>
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
         </section>
 
         <section className="space-y-3">

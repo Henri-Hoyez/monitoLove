@@ -90,7 +90,8 @@
   body {
     @apply bg-background text-foreground;
   }
-  html:has(.app-lock) {
+  html.app-locked,
+  html.app-locked body {
     overflow: hidden;
   }
   html {

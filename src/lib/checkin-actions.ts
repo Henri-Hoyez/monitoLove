@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/lib/action-state";
 import { getCurrentUser } from "@/lib/auth";
 import { addCivilDays, civilDate, clockValue, zonedLocalToDate } from "@/lib/civil-time";
+import { writableDay } from "@/lib/day-view";
 import {
   addCheckinMetric,
   moveCheckinMetric,
@@ -24,25 +25,43 @@ function refreshCheckin() {
   revalidatePath("/historique");
 }
 
-export async function saveCheckinScore(metricId: string, value: number): Promise<ActionState> {
+export async function saveCheckinScore(
+  metricId: string,
+  value: number,
+  date?: string,
+): Promise<ActionState> {
   const user = await getCurrentUser();
-  const result = await saveCheckinScale(user.id, metricId, civilDate(user.timezone), value);
+  const day = writableDay(date, civilDate(user.timezone));
+  if ("error" in day) return { error: day.error };
+  const result = await saveCheckinScale(user.id, metricId, day.date, value);
   if ("error" in result) return { error: result.error };
   refreshCheckin();
   return { ok: true };
 }
 
-export async function saveCheckinTally(metricId: string, value: number): Promise<ActionState> {
+export async function saveCheckinTally(
+  metricId: string,
+  value: number,
+  date?: string,
+): Promise<ActionState> {
   const user = await getCurrentUser();
-  const result = await saveCheckinCount(user.id, metricId, civilDate(user.timezone), value);
+  const day = writableDay(date, civilDate(user.timezone));
+  if ("error" in day) return { error: day.error };
+  const result = await saveCheckinCount(user.id, metricId, day.date, value);
   if ("error" in result) return { error: result.error };
   refreshCheckin();
   return { ok: true };
 }
 
-export async function saveCheckinChoice(metricId: string, value: boolean): Promise<ActionState> {
+export async function saveCheckinChoice(
+  metricId: string,
+  value: boolean,
+  date?: string,
+): Promise<ActionState> {
   const user = await getCurrentUser();
-  const result = await saveCheckinBool(user.id, metricId, civilDate(user.timezone), value);
+  const day = writableDay(date, civilDate(user.timezone));
+  if ("error" in day) return { error: day.error };
+  const result = await saveCheckinBool(user.id, metricId, day.date, value);
   if ("error" in result) return { error: result.error };
   refreshCheckin();
   return { ok: true };
@@ -90,11 +109,14 @@ export async function shiftCheckinQuestion(metricId: string, direction: "up" | "
 export async function saveCheckinRhythm(
   field: "bed" | "wake",
   value: string | null,
+  date?: string,
 ): Promise<ActionState> {
   if (field !== "bed" && field !== "wake") return { error: "Cette heure n'est pas reconnue." };
   if (value != null && !isClock(value)) return { error: "L'heure est illisible." };
   const user = await getCurrentUser();
-  const today = civilDate(user.timezone);
+  const day = writableDay(date, civilDate(user.timezone));
+  if ("error" in day) return { error: day.error };
+  const today = day.date;
   const yesterday = addCivilDays(today, -1);
   const prisma = getPrisma();
   const [todayLog, yesterdayLog] = await Promise.all([

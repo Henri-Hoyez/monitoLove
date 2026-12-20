@@ -14,6 +14,8 @@ import { EVENT_LABELS } from "@/lib/journal";
 import { answersByDate } from "@/lib/checkin-data";
 import { loadEmotionNamesByDate } from "@/lib/emotion-data";
 import { loadEnergyReadings } from "@/lib/energy-data";
+import { moodByValue, moodLine } from "@/lib/mood";
+import { loadMoodLinesByDate } from "@/lib/mood-data";
 import { getPrisma } from "@/lib/prisma";
 
 export type { HistoryEvent, HistoryPoint, HistorySnapshot, WindowDays } from "@/lib/history-types";
@@ -54,7 +56,7 @@ export async function loadHistory(
   const rangeEnd = new Date(zonedLocalToDate(`${to}T23:59`, timeZone).getTime() + 59_999);
 
   const prisma = getPrisma();
-  const [logs, events, entries, answers, energy, emotions] = await Promise.all([
+  const [logs, events, entries, answers, energy, emotions, moods] = await Promise.all([
     prisma.dailyLog.findMany({
       where: { userId, date: { gte: from, lte: to } },
     }),
@@ -69,6 +71,7 @@ export async function loadHistory(
     answersByDate(userId, from, to),
     loadEnergyReadings(userId, timeZone, dates),
     loadEmotionNamesByDate(userId, timeZone, from, to),
+    loadMoodLinesByDate(userId, timeZone, from, to),
   ]);
 
   const byDate = new Map(logs.map((log) => [log.date, log]));
@@ -87,6 +90,8 @@ export async function loadHistory(
 
   const points = dates.map((date) => {
     const log = byDate.get(date);
+    const timedMoods = moods.get(date);
+    const legacyMood = moodByValue(log?.mood)?.label;
     const named = new Map(activitiesByDate.get(date) ?? []);
     const legacy: Array<[string, string, ActivityCategory, number | null | undefined]> = [
       ["travail", "Travail", "COST", log?.workMinutes],
@@ -104,7 +109,8 @@ export async function loadHistory(
       mental: log?.mentalState ?? null,
       physical: log?.physicalState ?? null,
       sleep: log?.sleepQuality ?? null,
-      mood: log?.mood ?? null,
+      mood: timedMoods?.latest ?? log?.mood ?? null,
+      moods: timedMoods?.lines ?? (legacyMood ? [moodLine(null, legacyMood)] : []),
       activities: [...named.values()].sort((a, b) => a.name.localeCompare(b.name, "fr")),
       answers: (answers.get(date) ?? []).map(({ label, value }) => ({ label, value })),
       ideationCount: ideationByDate.get(date)?.count ?? 0,

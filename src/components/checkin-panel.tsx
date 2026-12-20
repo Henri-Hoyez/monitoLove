@@ -7,20 +7,20 @@ import { Button } from "@/components/ui/button";
 
 const itemTitleClass = "text-base font-semibold tracking-tight text-foreground";
 
-export function CheckinPanel({ items }: { items: CheckinItem[] }) {
+export function CheckinPanel({ items, date }: { items: CheckinItem[]; date: string }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   function commitScale(id: string, value: number) {
     startTransition(async () => {
-      const result = await saveCheckinScore(id, value);
+      const result = await saveCheckinScore(id, value, date);
       setNotice(result.error ?? "Enregistré");
     });
   }
 
   function commitChoice(id: string, value: boolean) {
     startTransition(async () => {
-      const result = await saveCheckinChoice(id, value);
+      const result = await saveCheckinChoice(id, value, date);
       setNotice(result.error ?? "Enregistré");
     });
   }
@@ -28,7 +28,7 @@ export function CheckinPanel({ items }: { items: CheckinItem[] }) {
   function commitCount(id: string, value: number): Promise<void> {
     return new Promise((resolve) => {
       startTransition(async () => {
-        const result = await saveCheckinTally(id, value);
+        const result = await saveCheckinTally(id, value, date);
         setNotice(result.error ?? "Enregistré");
         resolve();
       });

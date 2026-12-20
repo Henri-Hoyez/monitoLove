@@ -26,6 +26,7 @@ export type HistoryPoint = {
   physical: number | null;
   sleep: number | null;
   mood: number | null;
+  moods: string[];
   activities: HistoryActivity[];
   answers: HistoryAnswer[];
   ideationCount: number;

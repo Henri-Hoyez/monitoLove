@@ -1,5 +1,5 @@
 import "server-only";
-import { civilDate, clockValue, zonedLocalToDate } from "@/lib/civil-time";
+import { civilDate, clockValue, isCivilDate, zonedLocalToDate } from "@/lib/civil-time";
 import {
   cleanEmotionName,
   emotionBoard,
@@ -9,16 +9,13 @@ import {
   type EmotionChip,
   type EmotionNote,
 } from "@/lib/emotions";
+import { cleanFeelingContext, feelingLine } from "@/lib/feeling-note";
 import { getPrisma } from "@/lib/prisma";
 
 export type EmotionDay = {
   tags: EmotionChip[];
   notes: EmotionNote[];
 };
-
-function emotionLine(time: string, name: string): string {
-  return `${time} ${name}`;
-}
 
 async function ensureEmotion(userId: string, name: string, nameKey: string) {
   const prisma = getPrisma();
@@ -54,6 +51,7 @@ export async function loadEmotionDay(
       select: {
         id: true,
         occurredAt: true,
+        context: true,
         emotion: { select: { name: true, nameKey: true } },
       },
     }),
@@ -64,6 +62,7 @@ export async function loadEmotionDay(
       name: mark.emotion.name,
       nameKey: mark.emotion.nameKey,
       time: clockValue(mark.occurredAt, timeZone),
+      context: mark.context,
     })),
   );
   return {
@@ -81,12 +80,12 @@ export async function loadEmotionNamesByDate(
   const marks = await getPrisma().emotionMark.findMany({
     where: { userId, date: { gte: from, lte: to } },
     orderBy: { occurredAt: "asc" },
-    select: { date: true, occurredAt: true, emotion: { select: { name: true } } },
+    select: { date: true, occurredAt: true, context: true, emotion: { select: { name: true } } },
   });
   const byDate = new Map<string, string[]>();
   for (const mark of marks) {
     const lines = byDate.get(mark.date) ?? [];
-    lines.push(emotionLine(clockValue(mark.occurredAt, timeZone), mark.emotion.name));
+    lines.push(feelingLine(clockValue(mark.occurredAt, timeZone), mark.emotion.name, mark.context));
     byDate.set(mark.date, lines);
   }
   return byDate;
@@ -97,12 +96,16 @@ export async function noteEmotionAt(
   timeZone: string,
   rawName: string,
   rawClock: string,
+  rawContext?: string | null,
+  date = civilDate(timeZone),
 ): Promise<{ ok: true; id: string } | { error: string }> {
   const cleaned = cleanEmotionName(rawName);
   if ("error" in cleaned) return cleaned;
+  const noted = cleanFeelingContext(rawContext);
+  if ("error" in noted) return noted;
   const clock = emotionClock(rawClock);
   if (!clock) return { error: "L'heure est illisible." };
-  const date = civilDate(timeZone);
+  if (!isCivilDate(date)) return { error: "Cette journée n'est pas reconnue." };
   let occurredAt: Date;
   try {
     occurredAt = zonedLocalToDate(`${date}T${clock}`, timeZone);
@@ -115,12 +118,36 @@ export async function noteEmotionAt(
     where: { userId, emotionId: emotion.id, date, occurredAt },
     select: { id: true },
   });
-  if (existing) return { ok: true, id: existing.id };
+  if (existing) {
+    if (noted.context) {
+      await prisma.emotionMark.updateMany({
+        where: { id: existing.id, userId },
+        data: { context: noted.context },
+      });
+    }
+    return { ok: true, id: existing.id };
+  }
   const created = await prisma.emotionMark.create({
-    data: { userId, emotionId: emotion.id, date, occurredAt },
+    data: { userId, emotionId: emotion.id, date, occurredAt, context: noted.context },
     select: { id: true },
   });
   return { ok: true, id: created.id };
+}
+
+export async function updateEmotionContext(
+  userId: string,
+  id: string,
+  rawContext: string | null | undefined,
+): Promise<{ ok: true } | { error: string }> {
+  if (!id) return { error: "Cette note n'est plus là." };
+  const noted = cleanFeelingContext(rawContext);
+  if ("error" in noted) return noted;
+  const updated = await getPrisma().emotionMark.updateMany({
+    where: { id, userId },
+    data: { context: noted.context },
+  });
+  if (updated.count === 0) return { error: "Cette note n'est plus là." };
+  return { ok: true };
 }
 
 export async function removeEmotionNote(

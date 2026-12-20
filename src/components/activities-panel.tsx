@@ -23,8 +23,14 @@ const itemTitleClass = "text-base font-semibold tracking-tight text-foreground";
 const selectClassName =
   "h-11 w-fit max-w-full rounded-lg border border-foreground/10 bg-muted/40 px-2.5 text-sm text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
-export function ActivitiesPanel({ activities }: { activities: TodayActivity[] }) {
-  const [state, action, pending] = useActionState(addActivity, null);
+export function ActivitiesPanel({
+  activities,
+  date,
+}: {
+  activities: TodayActivity[];
+  date: string;
+}) {
+  const [state, action, pending] = useActionState(addActivity.bind(null, date), null);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -42,7 +48,7 @@ export function ActivitiesPanel({ activities }: { activities: TodayActivity[] })
           {ACTIVITY_CATEGORIES.flatMap((category) =>
             activities
               .filter((activity) => activity.category === category)
-              .map((activity) => <ActivityRow key={activity.id} activity={activity} />),
+              .map((activity) => <ActivityRow key={activity.id} activity={activity} date={date} />),
           )}
         </ul>
       )}
@@ -94,7 +100,7 @@ export function ActivitiesPanel({ activities }: { activities: TodayActivity[] })
   );
 }
 
-function ActivityRow({ activity }: { activity: TodayActivity }) {
+function ActivityRow({ activity, date }: { activity: TodayActivity; date: string }) {
   const [error, setError] = useState<string | null>(null);
   const [category, setCategory] = useState<ActivityCategory>(activity.category);
   const [seenCategory, setSeenCategory] = useState(activity.category);
@@ -122,7 +128,7 @@ function ActivityRow({ activity }: { activity: TodayActivity }) {
             onBlur={(event) => {
               const next = event.target.value;
               if (next.trim() === saved) return;
-              void saveActivityMinutes(activity.id, next).then((result) => {
+              void saveActivityMinutes(activity.id, next, date).then((result) => {
                 setError(result.error ?? null);
               });
             }}

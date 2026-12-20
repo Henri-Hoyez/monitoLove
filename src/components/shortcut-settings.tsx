@@ -45,7 +45,7 @@ export function ShortcutSettings({
       <div className="space-y-3">
         <p className="text-sm leading-6 text-muted-foreground">
           Un bouton de l&apos;écran de verrouillage peut ouvrir la page d&apos;une idée
-          suicidaire, la sonde à émotions, ou noter une activité tout de suite.
+          suicidaire, l&apos;humeur et les émotions, ou noter une activité tout de suite.
         </p>
         <Button
           type="button"
@@ -82,8 +82,8 @@ export function ShortcutSettings({
         onCopy={() => copy("idee", ideaUrl)}
       />
       <ShortcutRow
-        title="Émotions"
-        detail="Ouvre la sonde et note le mot à l'heure choisie."
+        title="Humeur et émotions"
+        detail="Ouvre la page et note l'humeur ou le mot à l'heure choisie."
         copied={copied === "emotions"}
         onCopy={() => copy("emotions", emotionUrl)}
       />

@@ -4,7 +4,7 @@ import { useActionState, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { QuickDialog } from "@/components/quick-dialog";
-import { dateTimeLocalValue } from "@/lib/civil-time";
+import { clockValue, dateTimeLocalValue } from "@/lib/civil-time";
 import { saveEvent, updateEvent } from "@/lib/journal-actions";
 
 const fieldClass =
@@ -17,16 +17,18 @@ export function EventDialog({
   label,
   title,
   timeZone,
+  day,
 }: {
   type: "SUICIDAL_IDEATION" | "IMPORTANT_MOMENT";
   label: string;
   title: string;
   timeZone: string;
+  day: string;
 }) {
   return (
     <QuickDialog label={label} title={title} hint={POWER_HINT}>
       {({ formKey, close }) => (
-        <EventForm key={formKey} type={type} timeZone={timeZone} close={close} />
+        <EventForm key={formKey} type={type} timeZone={timeZone} day={day} close={close} />
       )}
     </QuickDialog>
   );
@@ -72,11 +74,13 @@ export function EventEdit({
 function EventForm({
   type,
   timeZone,
+  day,
   close,
   event,
 }: {
   type: "SUICIDAL_IDEATION" | "IMPORTANT_MOMENT";
   timeZone: string;
+  day?: string;
   close: () => void;
   event?: {
     id: string;
@@ -89,7 +93,9 @@ function EventForm({
     event ? updateEvent.bind(null, event.id) : saveEvent.bind(null, type),
     null,
   );
-  const [when, setWhen] = useState(() => event?.when ?? dateTimeLocalValue(timeZone));
+  const [when, setWhen] = useState(
+    () => event?.when ?? defaultEventWhen(timeZone, day),
+  );
   const [power, setPower] = useState<number | null>(event?.intensity ?? null);
   const [context, setContext] = useState(() => event?.context ?? "");
 
@@ -148,4 +154,10 @@ function EventForm({
       </div>
     </form>
   );
+}
+
+function defaultEventWhen(timeZone: string, day?: string): string {
+  const now = dateTimeLocalValue(timeZone);
+  if (!day || now.startsWith(`${day}T`)) return now;
+  return `${day}T${clockValue(new Date(), timeZone)}`;
 }

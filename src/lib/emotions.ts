@@ -23,6 +23,7 @@ export type EmotionNote = {
   name: string;
   nameKey: string;
   time: string;
+  context: string | null;
 };
 
 export function sortEmotionNotes(notes: EmotionNote[]): EmotionNote[] {

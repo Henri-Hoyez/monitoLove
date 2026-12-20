@@ -3,7 +3,15 @@
 import { useRef, useState, useTransition } from "react";
 import { saveCheckinRhythm } from "@/lib/checkin-actions";
 
-export function CheckinRhythm({ bed, wake }: { bed: string | null; wake: string | null }) {
+export function CheckinRhythm({
+  bed,
+  wake,
+  date,
+}: {
+  bed: string | null;
+  wake: string | null;
+  date: string;
+}) {
   const [bedValue, setBedValue] = useState(bed ?? "");
   const [wakeValue, setWakeValue] = useState(wake ?? "");
   const [note, setNote] = useState("");
@@ -13,7 +21,7 @@ export function CheckinRhythm({ bed, wake }: { bed: string | null; wake: string 
   function commit(field: "bed" | "wake", value: string) {
     if (value === saved.current[field]) return;
     startTransition(async () => {
-      const result = await saveCheckinRhythm(field, value || null);
+      const result = await saveCheckinRhythm(field, value || null, date);
       if (result.error) {
         setNote(result.error);
         return;

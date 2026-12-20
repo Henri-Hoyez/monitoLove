@@ -2,7 +2,6 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { createThought, linkThoughts, removeThought, unlinkThoughts, updateThought, updateThoughtArrow } from "@/lib/thought-actions";
 import {
   THOUGHT_ARROW_TONES,
@@ -110,6 +109,15 @@ export function ThoughtCanvas({
   const viewport = useRef<HTMLDivElement>(null);
   const placed = useRef(false);
   const drag = useRef<Drag | null>(null);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{
+    distance: number;
+    zoom: number;
+    panX: number;
+    panY: number;
+    midX: number;
+    midY: number;
+  } | null>(null);
   const pending = useRef(new Map<string, Promise<unknown>>());
   const savedText = useRef(new Map(initialNodes.map((node) => [node.id, node.text])));
   const boxes = useRef(new Map<string, { w: number; h: number }>());
@@ -122,6 +130,7 @@ export function ThoughtCanvas({
   const [editing, setEditing] = useState<string | null>(null);
   const [linking, setLinking] = useState(false);
   const [tool, setTool] = useState<Tool | null>(null);
+  const [panel, setPanel] = useState<"shape" | "color" | null>(null);
   const [draft, setDraft] = useState<{ fromId: string; fromSide: ThoughtSide; x: number; y: number } | null>(null);
   const [measured, setMeasured] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -225,16 +234,56 @@ export function ThoughtCanvas({
     };
   }
 
-  function zoomAround(nextZoom: number) {
-    const node = viewport.current;
-    if (!node) return;
-    const rect = node.getBoundingClientRect();
+  function pinchPoints() {
+    const points = [...pointers.current.values()];
+    if (points.length < 2) return null;
+    const [first, second] = points;
+    return {
+      distance: Math.hypot(second.x - first.x, second.y - first.y),
+      midX: (first.x + second.x) / 2,
+      midY: (first.y + second.y) / 2,
+    };
+  }
+
+  function cancelGesture() {
+    const current = drag.current;
+    drag.current = null;
+    setDraft(null);
+    if (!current) return;
+    if (current.kind === "draw" && current.moved) {
+      setNodes((items) => items.filter((node) => node.id !== current.id));
+      setSelection(null);
+      return;
+    }
+    if (current.kind === "node" && current.moved) {
+      setNodes((items) =>
+        items.map((node) => (node.id === current.id ? { ...node, x: current.ox, y: current.oy } : node)),
+      );
+    }
+  }
+
+  function beginPinch() {
+    const points = pinchPoints();
+    if (!points || points.distance < 8) return;
+    cancelGesture();
     const { panX, panY, zoom: current } = view.current;
-    const next = clamp(nextZoom, MIN_ZOOM, MAX_ZOOM);
-    const worldX = (rect.width / 2 - panX) / current;
-    const worldY = (rect.height / 2 - panY) / current;
+    pinch.current = { ...points, zoom: current, panX, panY };
+  }
+
+  function applyPinch() {
+    const start = pinch.current;
+    const points = pinchPoints();
+    const node = viewport.current;
+    if (!start || !points || !node || start.distance < 8) return;
+    const rect = node.getBoundingClientRect();
+    const next = clamp(start.zoom * (points.distance / start.distance), MIN_ZOOM, MAX_ZOOM);
+    const worldX = (start.midX - rect.left - start.panX) / start.zoom;
+    const worldY = (start.midY - rect.top - start.panY) / start.zoom;
     setZoom(next);
-    setPan({ x: rect.width / 2 - worldX * next, y: rect.height / 2 - worldY * next });
+    setPan({
+      x: points.midX - rect.left - worldX * next,
+      y: points.midY - rect.top - worldY * next,
+    });
   }
 
   function remember(id: string, job: Promise<unknown>) {
@@ -480,6 +529,11 @@ export function ThoughtCanvas({
 
   function pointerDown(event: React.PointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.current.size >= 2) {
+      beginPinch();
+      return;
+    }
     const target = event.target as HTMLElement;
     if (target.closest("textarea")) return;
     const resize = target.closest<HTMLElement>("[data-resize]");
@@ -595,6 +649,13 @@ export function ThoughtCanvas({
   }
 
   function pointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    if (pointers.current.has(event.pointerId)) {
+      pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    }
+    if (pinch.current) {
+      applyPinch();
+      return;
+    }
     const current = drag.current;
     if (!current || current.pointerId !== event.pointerId) return;
     if (current.kind === "pan") {
@@ -650,6 +711,11 @@ export function ThoughtCanvas({
   }
 
   function pointerUp(event: React.PointerEvent<HTMLDivElement>) {
+    pointers.current.delete(event.pointerId);
+    if (pinch.current) {
+      if (pointers.current.size < 2) pinch.current = null;
+      return;
+    }
     const current = drag.current;
     drag.current = null;
     if (!current || current.pointerId !== event.pointerId) return;
@@ -696,6 +762,10 @@ export function ThoughtCanvas({
       const target = event.target;
       if (target instanceof HTMLElement && target.closest("textarea, input")) return;
       if (event.key === "Escape") {
+        if (panel) {
+          setPanel(null);
+          return;
+        }
         const drawing = drag.current?.kind === "draw" ? drag.current : null;
         if (drawing) {
           drag.current = null;
@@ -733,6 +803,7 @@ export function ThoughtCanvas({
 
   const selectedNode = selection?.kind === "node" ? nodes.find((node) => node.id === selection.id) : null;
   const selectedLink = selection?.kind === "link" ? (links.find((link) => link.id === selection.id) ?? null) : null;
+  const openPanel = selection ? panel : null;
   const dot = 28 * zoom;
 
   return (
@@ -744,6 +815,7 @@ export function ThoughtCanvas({
         onPointerDown={pointerDown}
         onPointerMove={pointerMove}
         onPointerUp={pointerUp}
+        onPointerCancel={pointerUp}
         onDoubleClick={(event) => {
           if (toolRef.current) return;
           const target = event.target as HTMLElement;
@@ -910,22 +982,6 @@ export function ThoughtCanvas({
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-2 p-3">
-        <div className="pointer-events-auto flex items-center justify-between gap-3">
-          <h1 className="min-w-0 text-base font-semibold tracking-tight">Système de pensée</h1>
-          <div className="flex gap-1">
-            {selection ? (
-              <Button type="button" variant="ghost" size="touch" className="w-12 px-0" aria-label="Retirer" onClick={() => void dropSelection()}>
-                <X className="size-5" />
-              </Button>
-            ) : null}
-            <Button type="button" variant="outline" size="touch" className="w-12 px-0" aria-label="Réduire" onClick={() => zoomAround(zoom / 1.15)}>
-              −
-            </Button>
-            <Button type="button" variant="outline" size="touch" className="w-12 px-0" aria-label="Agrandir" onClick={() => zoomAround(zoom * 1.15)}>
-              +
-            </Button>
-          </div>
-        </div>
         <div className="pointer-events-auto flex flex-wrap items-center gap-2">
           <div
             className="flex items-center gap-0.5 rounded-2xl bg-card p-1"
@@ -947,6 +1003,7 @@ export function ThoughtCanvas({
                   onClick={() => {
                     setTool((current) => (current === item.id ? null : item.id));
                     setLinking(false);
+                    setPanel(null);
                     setError(null);
                   }}
                 >
@@ -956,28 +1013,136 @@ export function ThoughtCanvas({
               );
             })}
           </div>
-          {selectedLink ? (
-            <div className="flex gap-1" role="group" aria-label="Teinte de la flèche">
-              {THOUGHT_ARROW_TONES.map((tone) => (
-                <button
-                  key={tone.id}
-                  type="button"
-                  aria-label={tone.label}
-                  aria-pressed={selectedLink.tone === tone.id}
-                  className="size-11 rounded-full"
-                  style={{
-                    background: tone.stroke,
-                    boxShadow:
-                      selectedLink.tone === tone.id
-                        ? "inset 0 0 0 2px oklch(0.99 0.01 320), 0 0 0 2px oklch(0.42 0.11 328)"
-                        : "inset 0 0 0 1px oklch(0.7 0.04 322 / 0.4)",
-                  }}
-                  onClick={() => void setLinkTone(tone.id)}
-                />
-              ))}
-            </div>
+          {selection ? (
+            <button
+              type="button"
+              aria-label="Retirer"
+              title="Retirer"
+              className="flex size-11 items-center justify-center rounded-2xl bg-card"
+              style={{
+                boxShadow: "0 1px 2px oklch(0.4 0.04 322 / 0.08), inset 0 0 0 1px oklch(0.7 0.04 322 / 0.28)",
+              }}
+              onClick={() => void dropSelection()}
+            >
+              <X className="size-5" />
+            </button>
           ) : null}
-          {selectedLink ? (
+          {selection ? (
+            <>
+              <button
+                type="button"
+                aria-label={selectedLink ? "Tracé" : "Forme"}
+                title={selectedLink ? "Tracé" : "Forme"}
+                aria-expanded={openPanel === "shape"}
+                className="flex size-11 items-center justify-center rounded-2xl bg-card"
+                style={{
+                  boxShadow:
+                    openPanel === "shape"
+                      ? "inset 0 0 0 2px oklch(0.42 0.11 328)"
+                      : "0 1px 2px oklch(0.4 0.04 322 / 0.08), inset 0 0 0 1px oklch(0.7 0.04 322 / 0.28)",
+                }}
+                onClick={() => setPanel((current) => (current === "shape" ? null : "shape"))}
+              >
+                {selectedNode ? (
+                  <span aria-hidden="true" className="size-5 bg-primary" style={shapeFace(selectedNode.shape, true)} />
+                ) : (
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 7h8v10h8" />
+                    <path d="M15 13.5 20 17l-5 3.5" />
+                  </svg>
+                )}
+              </button>
+              <button
+                type="button"
+                aria-label="Couleurs"
+                title="Couleurs"
+                aria-expanded={openPanel === "color"}
+                className="flex size-11 items-center justify-center rounded-2xl bg-card"
+                style={{
+                  boxShadow:
+                    openPanel === "color"
+                      ? "inset 0 0 0 2px oklch(0.42 0.11 328)"
+                      : "0 1px 2px oklch(0.4 0.04 322 / 0.08), inset 0 0 0 1px oklch(0.7 0.04 322 / 0.28)",
+                }}
+                onClick={() => setPanel((current) => (current === "color" ? null : "color"))}
+              >
+                <span
+                  aria-hidden="true"
+                  className="size-5 rounded-full"
+                  style={{
+                    background: selectedNode
+                      ? toneById(selectedNode.tone).fill
+                      : selectedLink
+                        ? arrowToneById(selectedLink.tone).stroke
+                        : "transparent",
+                    boxShadow: "inset 0 0 0 1px oklch(0.7 0.04 322 / 0.45)",
+                  }}
+                />
+              </button>
+            </>
+          ) : null}
+        </div>
+        {openPanel === "shape" && selectedNode ? (
+          <div className="pointer-events-auto flex gap-1" role="group" aria-label="Forme">
+            {THOUGHT_SHAPES.map((shape) => (
+              <button
+                key={shape.id}
+                type="button"
+                aria-label={shape.label}
+                aria-pressed={selectedNode.shape === shape.id}
+                className="flex size-11 items-center justify-center rounded-2xl bg-card"
+                style={{
+                  boxShadow:
+                    selectedNode.shape === shape.id
+                      ? "inset 0 0 0 2px oklch(0.42 0.11 328)"
+                      : "inset 0 0 0 1px oklch(0.7 0.04 322 / 0.4)",
+                }}
+                onClick={() => {
+                  setNodes((current) =>
+                    current.map((node) => (node.id === selectedNode.id ? { ...node, shape: shape.id } : node)),
+                  );
+                  void whenSaved(selectedNode.id).then(async () => {
+                    const result = await updateThought({ id: selectedNode.id, shape: shape.id });
+                    if ("error" in result) setError(result.error ?? "La carte n'a pas pu être enregistrée.");
+                  });
+                }}
+              >
+                <span aria-hidden="true" className="size-5 bg-primary" style={shapeFace(shape.id, true)} />
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {openPanel === "color" && selectedNode ? (
+          <div className="pointer-events-auto flex gap-1" role="group" aria-label="Teinte">
+            {THOUGHT_TONES.map((tone) => (
+              <button
+                key={tone.id}
+                type="button"
+                aria-label={tone.label}
+                aria-pressed={selectedNode.tone === tone.id}
+                className="size-11 rounded-full"
+                style={{
+                  background: tone.fill,
+                  boxShadow:
+                    selectedNode.tone === tone.id
+                      ? "inset 0 0 0 2px oklch(0.42 0.11 328)"
+                      : "inset 0 0 0 1px oklch(0.7 0.04 322 / 0.4)",
+                }}
+                onClick={() => {
+                  setNodes((current) =>
+                    current.map((node) => (node.id === selectedNode.id ? { ...node, tone: tone.id } : node)),
+                  );
+                  void whenSaved(selectedNode.id).then(async () => {
+                    const result = await updateThought({ id: selectedNode.id, tone: tone.id });
+                    if ("error" in result) setError(result.error ?? "La carte n'a pas pu être enregistrée.");
+                  });
+                }}
+              />
+            ))}
+          </div>
+        ) : null}
+        {openPanel === "shape" && selectedLink ? (
+          <div className="pointer-events-auto flex flex-wrap gap-1">
             <div className="flex gap-1" role="group" aria-label="Tracé de la flèche">
               {THOUGHT_ROUTES.map((route) => (
                 <button
@@ -997,8 +1162,6 @@ export function ThoughtCanvas({
                 </button>
               ))}
             </div>
-          ) : null}
-          {selectedLink ? (
             <div className="flex gap-1" role="group" aria-label="Sens de la flèche">
               {(
                 [
@@ -1033,67 +1196,29 @@ export function ThoughtCanvas({
                 </button>
               )}
             </div>
-          ) : null}
-          {selectedNode ? (
-            <>
-              <div className="flex gap-1" role="group" aria-label="Forme">
-                {THOUGHT_SHAPES.map((shape) => (
-                  <button
-                    key={shape.id}
-                    type="button"
-                    aria-label={shape.label}
-                    aria-pressed={selectedNode.shape === shape.id}
-                    className="flex size-11 items-center justify-center rounded-2xl bg-card"
-                    style={{
-                      boxShadow:
-                        selectedNode.shape === shape.id
-                          ? "inset 0 0 0 2px oklch(0.42 0.11 328)"
-                          : "inset 0 0 0 1px oklch(0.7 0.04 322 / 0.4)",
-                    }}
-                    onClick={() => {
-                      setNodes((current) =>
-                        current.map((node) => (node.id === selectedNode.id ? { ...node, shape: shape.id } : node)),
-                      );
-                      void whenSaved(selectedNode.id).then(async () => {
-                        const result = await updateThought({ id: selectedNode.id, shape: shape.id });
-                        if ("error" in result) setError(result.error ?? "La carte n'a pas pu être enregistrée.");
-                      });
-                    }}
-                  >
-                    <span aria-hidden="true" className="size-5 bg-primary" style={shapeFace(shape.id, true)} />
-                  </button>
-                ))}
-              </div>
-              <div className="flex gap-1" role="group" aria-label="Teinte">
-                {THOUGHT_TONES.map((tone) => (
-                  <button
-                    key={tone.id}
-                    type="button"
-                    aria-label={tone.label}
-                    aria-pressed={selectedNode.tone === tone.id}
-                    className="size-11 rounded-full"
-                    style={{
-                      background: tone.fill,
-                      boxShadow:
-                        selectedNode.tone === tone.id
-                          ? "inset 0 0 0 2px oklch(0.42 0.11 328)"
-                          : "inset 0 0 0 1px oklch(0.7 0.04 322 / 0.4)",
-                    }}
-                    onClick={() => {
-                      setNodes((current) =>
-                        current.map((node) => (node.id === selectedNode.id ? { ...node, tone: tone.id } : node)),
-                      );
-                      void whenSaved(selectedNode.id).then(async () => {
-                        const result = await updateThought({ id: selectedNode.id, tone: tone.id });
-                        if ("error" in result) setError(result.error ?? "La carte n'a pas pu être enregistrée.");
-                      });
-                    }}
-                  />
-                ))}
-              </div>
-            </>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
+        {openPanel === "color" && selectedLink ? (
+          <div className="pointer-events-auto flex gap-1" role="group" aria-label="Teinte de la flèche">
+            {THOUGHT_ARROW_TONES.map((tone) => (
+              <button
+                key={tone.id}
+                type="button"
+                aria-label={tone.label}
+                aria-pressed={selectedLink.tone === tone.id}
+                className="size-11 rounded-full"
+                style={{
+                  background: tone.stroke,
+                  boxShadow:
+                    selectedLink.tone === tone.id
+                      ? "inset 0 0 0 2px oklch(0.99 0.01 320), 0 0 0 2px oklch(0.42 0.11 328)"
+                      : "inset 0 0 0 1px oklch(0.7 0.04 322 / 0.4)",
+                }}
+                onClick={() => void setLinkTone(tone.id)}
+              />
+            ))}
+          </div>
+        ) : null}
         {tool && tool !== "arrow" ? (
           <p className="pointer-events-none text-sm text-muted-foreground">Glissez pour poser la forme et choisir sa taille.</p>
         ) : null}

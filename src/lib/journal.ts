@@ -6,7 +6,6 @@ import {
   parseInstant,
 } from "@/lib/civil-time";
 import { mirrorPresetMinutes } from "@/lib/activities";
-import { isMood } from "@/lib/mood";
 import { getPrisma } from "@/lib/prisma";
 
 const EVENT_TYPES = [
@@ -87,12 +86,6 @@ export async function recordInstant(
   const date = civilDate(timeZone, at);
   await upsertLog(userId, date, { [field]: at });
   return date;
-}
-
-export async function recordMood(userId: string, date: string, mood: number): Promise<void> {
-  if (!isCivilDate(date)) throw new Error("date illisible");
-  if (!isMood(mood)) throw new Error("humeur illisible");
-  await upsertLog(userId, date, { mood });
 }
 
 export async function recordDailyPatch(

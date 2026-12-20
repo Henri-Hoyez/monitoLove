@@ -1,6 +1,6 @@
 import { ACTIVITY_CATEGORY_LABELS } from "@/lib/activity-types";
+import { parseFeelingLine } from "@/lib/feeling-note";
 import type { HistorySnapshot } from "@/lib/history-types";
-import { moodByValue } from "@/lib/mood";
 
 function cell(value: string): string {
   const guarded = /^[=+\-@]/.test(value) ? `'${value}` : value;
@@ -21,7 +21,6 @@ export function historyToCsv(snapshot: HistorySnapshot): string {
       ["etat_psychique", point.mental],
       ["etat_physique", point.physical],
       ["qualite_sommeil", point.sleep],
-      ["humeur", moodByValue(point.mood)?.label ?? null],
       ["reveil", point.wake],
       ["coucher", point.sleepTime],
       ["notes", point.notes],
@@ -30,9 +29,13 @@ export function historyToCsv(snapshot: HistorySnapshot): string {
       if (value == null || value === "") continue;
       rows.push(line(["jour", point.date, "", name, value, "", ""]));
     }
+    for (const mood of point.moods) {
+      const parsed = parseFeelingLine(mood);
+      rows.push(line(["humeur", point.date, parsed.time, "humeur", parsed.label, parsed.context, ""]));
+    }
     for (const emotion of point.emotions) {
-      const timed = /^(\d{2}:\d{2}) (.*)$/.exec(emotion);
-      rows.push(line(["emotion", point.date, timed?.[1] ?? "", "emotion", timed?.[2] ?? emotion, "", ""]));
+      const parsed = parseFeelingLine(emotion);
+      rows.push(line(["emotion", point.date, parsed.time, "emotion", parsed.label, parsed.context, ""]));
     }
     for (const answer of point.answers) {
       rows.push(line(["question", point.date, "", answer.label, answer.value, "", ""]));

@@ -6,14 +6,14 @@ import type { ActionState } from "@/lib/action-state";
 import { generateApiKey, hashApiKey } from "@/lib/api-key";
 import { getCurrentUser } from "@/lib/auth";
 import { civilDate, isTimeZone, zonedLocalToDate } from "@/lib/civil-time";
+import { writableDay } from "@/lib/day-view";
 import {
   forgetActivity,
   rememberActivity,
   setActivityCategory,
   writeActivityMinutes,
 } from "@/lib/activities";
-import { recordDailyPatch, recordEvent, recordMood, removeOwnedEvent, updateOwnedEvent } from "@/lib/journal";
-import { isMood } from "@/lib/mood";
+import { recordDailyPatch, recordEvent, removeOwnedEvent, updateOwnedEvent } from "@/lib/journal";
 import { getPrisma } from "@/lib/prisma";
 
 const EVENT_TYPES = [
@@ -121,14 +121,6 @@ export async function saveJournalNote(text: string): Promise<ActionState> {
   return { ok: true };
 }
 
-export async function saveMood(value: number): Promise<ActionState> {
-  if (!isMood(value)) return { error: "L'humeur va de très bas à très bien." };
-  const user = await getCurrentUser();
-  await recordMood(user.id, civilDate(user.timezone), value);
-  refreshJournal();
-  return { ok: true };
-}
-
 export async function saveScore(field: string, value: number): Promise<ActionState> {
   if (!SCORE_FIELDS.includes(field as (typeof SCORE_FIELDS)[number])) {
     return { error: "Cette note n'est pas reconnue." };
@@ -154,12 +146,15 @@ function readMinutes(raw: string): { minutes: number | null } | { error: string 
 }
 
 export async function addActivity(
+  date: string,
   _state: ActionState | null,
   formData: FormData,
 ): Promise<ActionState> {
   const minutes = readMinutes(String(formData.get("minutes") ?? ""));
   if ("error" in minutes) return { error: minutes.error };
   const user = await getCurrentUser();
+  const day = writableDay(date, civilDate(user.timezone));
+  if ("error" in day) return { error: day.error };
   const result = await rememberActivity(
     user.id,
     String(formData.get("name") ?? ""),
@@ -170,7 +165,7 @@ export async function addActivity(
     const written = await writeActivityMinutes(
       user.id,
       result.id,
-      civilDate(user.timezone),
+      day.date,
       minutes.minutes,
     );
     if ("error" in written) return { error: written.error };
@@ -190,15 +185,21 @@ export async function saveActivityCategory(
   return { ok: true };
 }
 
-export async function saveActivityMinutes(activityId: string, raw: string): Promise<ActionState> {
+export async function saveActivityMinutes(
+  activityId: string,
+  raw: string,
+  date?: string,
+): Promise<ActionState> {
   const parsed = readMinutes(raw);
   if ("error" in parsed) return { error: parsed.error };
   const minutes = parsed.minutes;
   const user = await getCurrentUser();
+  const day = writableDay(date, civilDate(user.timezone));
+  if ("error" in day) return { error: day.error };
   const result = await writeActivityMinutes(
     user.id,
     activityId,
-    civilDate(user.timezone),
+    day.date,
     minutes,
   );
   if ("error" in result) return { error: result.error };

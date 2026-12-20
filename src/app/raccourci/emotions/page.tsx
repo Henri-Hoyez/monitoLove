@@ -1,18 +1,23 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { Suspense } from "react";
-import { EmotionPicker } from "@/components/emotion-picker";
+import { FeelingPicker } from "@/components/feeling-picker";
 import { loadEmotionDay } from "@/lib/emotion-data";
 import { civilDate } from "@/lib/civil-time";
+import { loadMoodDay } from "@/lib/mood-data";
 import {
   forgetShortcutEmotion,
   noteShortcutEmotion,
+  noteShortcutMood,
   removeShortcutEmotion,
+  removeShortcutMood,
+  saveShortcutEmotionContext,
+  saveShortcutMoodContext,
 } from "@/lib/shortcut-actions";
 import { userFromShortcutKey } from "@/lib/shortcut-auth";
 
 export const metadata: Metadata = {
-  title: "Émotions",
+  title: "Humeur et émotions",
 };
 
 export default function ShortcutEmotionsPage({
@@ -58,18 +63,28 @@ async function EmotionsShortcut({
     );
   }
 
-  const day = await loadEmotionDay(user.id, civilDate(user.timezone), user.timezone);
+  const today = civilDate(user.timezone);
+  const [emotions, moods] = await Promise.all([
+    loadEmotionDay(user.id, today, user.timezone),
+    loadMoodDay(user.id, today, user.timezone),
+  ]);
 
   return (
     <div className="space-y-4">
-      <h1 className="text-3xl font-semibold tracking-tight">Émotions</h1>
-      <EmotionPicker
-        {...day}
+      <h1 className="text-3xl font-semibold tracking-tight">Humeur et émotions</h1>
+      <FeelingPicker
+        tags={emotions.tags}
+        moods={moods.notes}
+        emotions={emotions.notes}
         timeZone={user.timezone}
         actions={{
-          note: noteShortcutEmotion.bind(null, key),
-          remove: removeShortcutEmotion.bind(null, key),
-          forget: forgetShortcutEmotion.bind(null, key),
+          noteEmotion: noteShortcutEmotion.bind(null, key),
+          removeEmotion: removeShortcutEmotion.bind(null, key),
+          forgetEmotion: forgetShortcutEmotion.bind(null, key),
+          noteMood: noteShortcutMood.bind(null, key),
+          removeMood: removeShortcutMood.bind(null, key),
+          saveEmotionContext: saveShortcutEmotionContext.bind(null, key),
+          saveMoodContext: saveShortcutMoodContext.bind(null, key),
         }}
       />
     </div>

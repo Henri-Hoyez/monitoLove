@@ -5,8 +5,9 @@ import type { ActionState } from "@/lib/action-state";
 import { addNamedActivityMinutes } from "@/lib/activities";
 import { getCurrentUser } from "@/lib/auth";
 import { civilDate, zonedLocalToDate } from "@/lib/civil-time";
-import { forgetCustomEmotion, noteEmotionAt, removeEmotionNote } from "@/lib/emotion-data";
+import { forgetCustomEmotion, noteEmotionAt, removeEmotionNote, updateEmotionContext } from "@/lib/emotion-data";
 import { recordEvent } from "@/lib/journal";
+import { noteMoodAt, removeMoodNote, updateMoodContext } from "@/lib/mood-data";
 import { issueShortcutKey, readShortcutKey, userFromShortcutKey } from "@/lib/shortcut-auth";
 
 function refreshJournal() {
@@ -63,13 +64,27 @@ export async function noteShortcutEmotion(
   key: string,
   name: string,
   time: string,
+  context?: string | null,
 ): Promise<ActionState & { id?: string }> {
   const user = await userFromShortcutKey(key);
   if (!user) return { error: "Ce raccourci ne fonctionne plus." };
-  const result = await noteEmotionAt(user.id, user.timezone, name, time);
+  const result = await noteEmotionAt(user.id, user.timezone, name, time, context);
   if ("error" in result) return { error: result.error };
   refreshEmotions();
   return { ok: true, id: result.id };
+}
+
+export async function saveShortcutEmotionContext(
+  key: string,
+  id: string,
+  context: string,
+): Promise<ActionState> {
+  const user = await userFromShortcutKey(key);
+  if (!user) return { error: "Ce raccourci ne fonctionne plus." };
+  const result = await updateEmotionContext(user.id, id, context);
+  if ("error" in result) return { error: result.error };
+  refreshEmotions();
+  return { ok: true };
 }
 
 export async function removeShortcutEmotion(key: string, id: string): Promise<ActionState> {
@@ -85,6 +100,42 @@ export async function forgetShortcutEmotion(key: string, name: string): Promise<
   const user = await userFromShortcutKey(key);
   if (!user) return { error: "Ce raccourci ne fonctionne plus." };
   const result = await forgetCustomEmotion(user.id, civilDate(user.timezone), name);
+  if ("error" in result) return { error: result.error };
+  refreshEmotions();
+  return { ok: true };
+}
+
+export async function noteShortcutMood(
+  key: string,
+  mood: number,
+  time: string,
+  context?: string | null,
+): Promise<ActionState & { id?: string }> {
+  const user = await userFromShortcutKey(key);
+  if (!user) return { error: "Ce raccourci ne fonctionne plus." };
+  const result = await noteMoodAt(user.id, user.timezone, mood, time, context);
+  if ("error" in result) return { error: result.error };
+  refreshEmotions();
+  return { ok: true, id: result.id };
+}
+
+export async function saveShortcutMoodContext(
+  key: string,
+  id: string,
+  context: string,
+): Promise<ActionState> {
+  const user = await userFromShortcutKey(key);
+  if (!user) return { error: "Ce raccourci ne fonctionne plus." };
+  const result = await updateMoodContext(user.id, id, context);
+  if ("error" in result) return { error: result.error };
+  refreshEmotions();
+  return { ok: true };
+}
+
+export async function removeShortcutMood(key: string, id: string): Promise<ActionState> {
+  const user = await userFromShortcutKey(key);
+  if (!user) return { error: "Ce raccourci ne fonctionne plus." };
+  const result = await removeMoodNote(user.id, id, user.timezone);
   if ("error" in result) return { error: result.error };
   refreshEmotions();
   return { ok: true };

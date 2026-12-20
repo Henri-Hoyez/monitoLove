@@ -21,8 +21,8 @@ test("l'heure d'une émotion est une heure de la journée", () => {
 
 test("les notes se rangent de l'heure la plus tôt à la plus tardive", () => {
   const notes = sortEmotionNotes([
-    { id: "b", name: "Joie", nameKey: "joie", time: "18:10" },
-    { id: "a", name: "Anxiété", nameKey: "anxiété", time: "09:05" },
+    { id: "b", name: "Joie", nameKey: "joie", time: "18:10", context: null },
+    { id: "a", name: "Anxiété", nameKey: "anxiété", time: "09:05", context: null },
   ]);
   assert.deepEqual(
     notes.map((note) => note.time),

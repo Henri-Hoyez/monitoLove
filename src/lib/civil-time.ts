@@ -146,6 +146,10 @@ export function formatLongDate(timeZone: string, instant = new Date()): string {
   }).format(instant);
 }
 
+export function formatLongCivilDate(date: string, timeZone: string): string {
+  return formatLongDate(timeZone, zonedLocalToDate(`${date}T12:00`, timeZone));
+}
+
 export function formatCivilDate(date: string, timeZone: string): string {
   return new Intl.DateTimeFormat("fr-FR", {
     day: "numeric",

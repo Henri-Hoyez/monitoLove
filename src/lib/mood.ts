@@ -8,6 +8,13 @@ export const MOODS = [
 
 export type MoodValue = (typeof MOODS)[number]["value"];
 
+export type MoodNote = {
+  id: string;
+  mood: MoodValue;
+  time: string | null;
+  context: string | null;
+};
+
 export function isMood(value: number): value is MoodValue {
   return MOODS.some((mood) => mood.value === value);
 }
@@ -20,4 +27,24 @@ export function moodByValue(value: number | null | undefined) {
 export function moodChartValue(value: number | null | undefined): number | null {
   const mood = moodByValue(value);
   return mood ? mood.value * 2 : null;
+}
+
+export function sortMoodNotes(notes: MoodNote[]): MoodNote[] {
+  return [...notes].sort(
+    (a, b) => (a.time ?? "").localeCompare(b.time ?? "") || a.mood - b.mood,
+  );
+}
+
+export function moodLine(time: string | null, label: string, context?: string | null): string {
+  const head = time ? `${time} ${label}` : label;
+  const note = context?.trim();
+  return note ? `${head} · ${note}` : head;
+}
+
+export function lastMoodValue(notes: Array<{ mood: number; occurredAt: Date }>): number | null {
+  if (notes.length === 0) return null;
+  const latest = [...notes].sort(
+    (a, b) => a.occurredAt.getTime() - b.occurredAt.getTime(),
+  ).at(-1);
+  return latest && isMood(latest.mood) ? latest.mood : null;
 }

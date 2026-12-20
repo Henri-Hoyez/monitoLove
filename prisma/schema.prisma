@@ -56,6 +56,7 @@ model UserConfig {
   energyWeights     EnergyWeight[]
   emotions          Emotion[]
   emotionMarks      EmotionMark[]
+  moodMarks         MoodMark[]
   thoughtNodes      ThoughtNode[]
   thoughtLinks      ThoughtLink[]
 }
@@ -71,7 +72,7 @@ model DailyLog {
   energyLevel   Int?
   mentalState   Int?
   physicalState Int?
-  /// Humeur du jour, de 1 (très bas) à 5 (très bien).
+  /// Dernière humeur connue du jour, de 1 (très bas) à 5 (très bien).
   mood          Int?
   workMinutes   Int?
   socialMinutes Int?
@@ -107,6 +108,24 @@ model EmotionMark {
   emotion    Emotion    @relation(fields: [emotionId], references: [id], onDelete: Cascade)
   date       String     @db.VarChar(10)
   occurredAt DateTime
+  /// Texte court facultatif sur ce qui a pu générer l'émotion.
+  context    String?
+  createdAt  DateTime   @default(now())
+
+  @@index([userId, date])
+  @@index([userId, occurredAt])
+}
+
+model MoodMark {
+  id         String     @id @default(cuid())
+  userId     String
+  user       UserConfig @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date       String     @db.VarChar(10)
+  /// De 1 (très bas) à 5 (très bien).
+  mood       Int
+  occurredAt DateTime
+  /// Texte court facultatif sur ce qui a pu générer l'humeur.
+  context    String?
   createdAt  DateTime   @default(now())
 
   @@index([userId, date])
